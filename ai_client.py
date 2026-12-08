@@ -701,7 +701,7 @@ class AgentLoop:
         finally:
             c.close()
         try:
-            from craftwerk.ui_qt.shared import global_logs as _gl
+            from agentkern.log_sink import host_log as _gl
             _gl.append("System Log", "[SESSION] config " + cfg_hash
                        + " (preset=" + str(preset) + ", ak=" + str(_akver) + ")")
         except Exception:
@@ -1159,7 +1159,7 @@ class AgentLoop:
                     if _v1029 and _v1029["verdict"] != "cached":
                         self.emit(AgentEvent(type="pp_report", data=_v1029))
                         try:
-                            from craftwerk.ui_qt.shared import global_logs as _gl1029
+                            from agentkern.log_sink import host_log as _gl1029
                             _gl1029.append("System Log",
                                 "[PP] reprocess: %d/%d tok (ratio %.2f) - cause in llama-server.log"
                                 % (_v1029["prompt_n"], _v1029["total"], _v1029["ratio"]))

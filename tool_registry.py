@@ -1897,7 +1897,7 @@ class ExecuteBashTool(Tool):
             result_text = f"{status_line}\n\n{full_output}"
 
             try:
-                from craftwerk.ui_qt.shared import global_logs
+                from agentkern.log_sink import host_log as global_logs
                 global_logs.append("Agent Shell", f"\n--- 🤖 Agent Executed: {args.command} ---\n{status_line}\n{full_output}\n")
             except Exception:
                 pass
