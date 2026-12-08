@@ -1,65 +1,48 @@
 # agentkern
 
-Host-agnostic agentic-context engine. One engine, multiple hosts: craftwerk
-(Qt) is the first host, a FastAPI/React host runs the same core. A bug fixed
-here is fixed in every host.
+agentkern is the core of a local agent for long sessions with a language model. It keeps the agent's context as an append-only event log. When the context window fills up, it folds, evicts or summarizes parts of the session as reversible overlays on that log. The original turns stay stored, so you can see where each token in the prompt came from and bring back anything that was reduced.
 
-## What it is
+agentkern has no user interface of its own; a host program adds one. It talks to a local model server, so your data stays on your machine.
 
-The context and memory machinery for a long-running local agent: an
-append-only event spine, the context assembler with a single token-counter
-source of truth, a one-gate tool registry with auto-generated schemas, a
-sandbox jail, secret redaction at the tool boundary, governed skill spans
-with per-skill write authority, a findings store with full-text search,
-snapshots, and the drop / roll-up / delete removal ladder. Reductions are
-reversible overlays; the raw material is never destroyed by the system.
+## What it contains
 
-`agentkern/harness/` adds a headless driver (temp-DB, scripted LLM) plus an
-eval layer: suites, pass^k reporting, an honest no-machinery baseline arm,
-and committed baselines.
-
-## The host contract
-
-The core emits a typed event stream and exposes the gate and the assembler.
-A host subscribes and projects; it never reaches past the public surface,
-and the core never imports a host.
-
-- `ai_client.AgentLoop`: the bus. subscribe / emit / run / request_stop /
-  steer / compact_history. A host may drive `run()`, or drive
-  `registry.execute` plus the assembler itself.
-- `agent_types`: AgentEvent and the typed message vocabulary.
-- `tool_registry.registry`: the one gate. Every write routes through
-  `execute`; hosts never call a write path directly.
-- `session_store` / `store_db`: assembler and event-spine reads.
-- `compaction` / `tokenizer`: the single token counter.
-- `config` / `skills` / `scanner`: discovery and read-only tree scans.
-
-`agentkern.__all__` is the greppable public module list. Everything else is
-private.
-
-## License
-
-AGPL-3.0-only, see [LICENSE](LICENSE).
-
-Copyright (C) 2026 zPirx.
-
-A commercial license without the AGPL terms is available. Contributions require
-a signed CLA; see CONTRIBUTING.md.
-
-Commercial enquiries: zpirx.dev@proton.me
+- **Event log and assembler:** the session is stored as an append-only log of events in SQLite; the assembler builds the prompt from it and counts its tokens in one place
+- **Reversible reductions:** fold, evict, drop and segmented summaries with nested roll-ups
+- **Tool registry with one gate:** writes, deletes, shell commands and skill installs wait for approval there
+- **Sandbox:** writes limited to configured folders, tool output scanned and secrets redacted before storage
+- **Skills:** behaviours written as `SKILL.md` recipes, each with its own write permissions
+- **Findings store:** the agent condenses raw material into findings it can search and expand again
+- **Snapshots:** a saved point in the chat together with its git commit
+- **Eval harness:** runs a model with and without these mechanisms and reports the difference, with committed baselines
 
 ## Install
 
-```bash
-pip install -e ./agentkern
+```
+pip install agentkern
 ```
 
-Pure Python, no heavy dependencies. Safe to install into a GPU environment.
+Requires Python 3.11 or newer and a model server with an OpenAI-compatible API, such as `llama-server` from llama.cpp.
+
+## Where it keeps data
+
+- `.agentkern/` in the project: the session database, logs, skills, hooks and the ignore list
+- a folder per user for settings, models and tokenizers: `~/.config/agentkern` on Linux, `~/Library/Application Support/agentkern` on macOS, `%APPDATA%\agentkern` on Windows
+
+`AGENTKERN_PROJECT_ROOT` names the project, and `AGENTKERN_DB_PATH` moves the session database elsewhere.
 
 ## Status
 
-Boundary and host contract complete; the bidirectional merge with the second
-host's context-hygiene advances has landed; two hosts run this engine live
-via editable installs. The package is developed inside the craftwerk
-repository and will split into its own repository once the public API
-settles. The name `agentkern` is reserved on PyPI for this project.
+agentkern was extracted from craftwerk. Its interface may still change before version 1.0. It is developed and tested on Linux; macOS and Windows are untested.
+
+## Used by
+
+- [craftwerk](https://github.com/zPirx/craftwerk), a Qt desktop app for working with a local coding agent
+- [rldeck](https://github.com/zPirx/rldeck), which uses agentkern for its training autopilot
+
+## License
+
+MIT, see [LICENSE](LICENSE).
+
+## AI policy
+
+The code here is drafted by AI and directed and verified by me, with no autonomous agents or agent swarms. The full policy, including how to contribute with AI, is in [AI_POLICY.md](AI_POLICY.md).

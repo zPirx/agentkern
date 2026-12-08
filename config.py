@@ -21,9 +21,7 @@ Migration
 ---------
 Settings live in ~/.config/agentkern/settings.json.
 
-If <project>/.agentkern/ does not exist but craftwerk/user/ exists,
-ProjectConfig leaves the old paths in place and logs a warning so the
-M-003 migration helper can be run explicitly.
+A project keeps its data in <project>/.agentkern/, created on first use.
 """
 
 from __future__ import annotations
@@ -346,7 +344,7 @@ class ProjectConfig:
         self.project_root = project_root.resolve()
         self.dc_dir       = self.project_root / self.DC_DIR
 
-        self._legacy = False  # the old craftwerk/user layout is not read; a project keeps its data in dc_dir
+        self._legacy = False  # a project keeps its data in dc_dir
         self._base = self.dc_dir
 
         self._base.mkdir(parents=True, exist_ok=True)

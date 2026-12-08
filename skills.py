@@ -13,7 +13,7 @@ A skill is a markdown file with YAML-ish frontmatter:
     Body text the agent reads on demand.
 
 Skills live in two folders:
-  - craftwerk/core/skills/      — defaults shipped with the host
+  - <package>/skills/          — defaults shipped with agentkern
   - <project>/.agentkern/skills/ — project-local skills
 
 Project-local skills override defaults of the same name. Each skill's
@@ -262,9 +262,9 @@ def discover_skills(project_root: Path | None, app_root: Path | None = None,
     """Return the merged skill catalog for the current session.
 
     Project-local skills (`<project>/.agentkern/skills/*.md`) override
-    defaults (`<app>/craftwerk/core/skills/*.md`) of the same name.
+    defaults (`<package>/skills/*/SKILL.md`) of the same name.
 
-    `app_root` defaults to the craftwerk package directory; passing it
+    `app_root` defaults to the agentkern package directory; passing it
     explicitly is useful in tests.
     """
     catalog: dict[str, Skill] = {}
