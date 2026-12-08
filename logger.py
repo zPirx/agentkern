@@ -19,7 +19,7 @@ def setup_logging():
 
     Uses AGENTKERN_PROJECT_ROOT (set by main_window at startup) to find the
     project. Falls back to ~/.config/agentkern/logs/ if no project is
-    set — never writes to craftwerk/user/, which was a legacy path.
+    set.
     """
     import os
     project_root = os.environ.get("AGENTKERN_PROJECT_ROOT", "")

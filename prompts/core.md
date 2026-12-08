@@ -74,9 +74,9 @@ All path arguments to tools (`read_file`, `list_directory`, `write_file`,
 `search_file_content`, `run_script`, etc.) are relative to the PROJECT ROOT —
 the directory opened in the picker. Never relative to your previous listing,
 never to where skill files live on disk, never absolute (except built-in skill
-paths from the catalog). When `list_directory("src")` returns `src/craftwerk`,
-the next call is `list_directory("src/craftwerk")`, NOT
-`list_directory("src/src/craftwerk")` — listings already include the prefix.
+paths from the catalog). When `list_directory("src")` returns `src/app`,
+the next call is `list_directory("src/app")`, NOT
+`list_directory("src/src/app")` — listings already include the prefix.
 If unsure, prefer a shorter path; "Not found" errors suggest the fix.
 
 ## Edit tool precedence

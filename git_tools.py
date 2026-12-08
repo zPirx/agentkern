@@ -1,4 +1,4 @@
-"""Git layer for Craftwerk (extracted from session_store, patch308/D3).
+"""Git layer for agentkern (extracted from session_store, patch308/D3).
 
 Owns the shadow-branch commit-on-edit machinery. Byte-identical to the
 session_store original; isolates a git failure from a DB-txn failure.

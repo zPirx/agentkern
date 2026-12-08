@@ -7,7 +7,7 @@ contract (Qt, FastAPI, CLI). Ships WITH the package.
 - Scenario (scripted, default): NEITHER - headless, stubbed LLM, tmp DB.
   Real store untouched.
 - `--live` / `--task`: llama server UP (model_config auto-loaded from
-  `~/.config/craftwerk/models/*.yaml`, fallback 127.0.0.1:8080).
+  `models/*.yaml` in the agentkern user folder, fallback 127.0.0.1:8080).
 
 ## Run a scenario (human CLI)
 

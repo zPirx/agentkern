@@ -1,4 +1,4 @@
-# craftwerk/core/compaction.py
+# agentkern/compaction.py
 import json
 from typing import List, Tuple
 from agentkern.agent_types import (

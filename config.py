@@ -1,5 +1,5 @@
 """
-craftwerk/core/config.py
+agentkern/config.py
 =========================
 M-001: Split AppConfig into GlobalConfig + ProjectConfig.
 
@@ -346,16 +346,8 @@ class ProjectConfig:
         self.project_root = project_root.resolve()
         self.dc_dir       = self.project_root / self.DC_DIR
 
-        self._legacy = not self.dc_dir.exists()
-        if self._legacy:
-            logging.info(
-                "[M-001] Project '%s' has no .agentkern/ — using legacy "
-                "craftwerk/user/ layout. Run the M-003 migration helper to upgrade.",
-                self.project_root.name,
-            )
-            self._base = self.project_root / "craftwerk" / "user"
-        else:
-            self._base = self.dc_dir
+        self._legacy = False  # the old craftwerk/user layout is not read; a project keeps its data in dc_dir
+        self._base = self.dc_dir
 
         self._base.mkdir(parents=True, exist_ok=True)
 

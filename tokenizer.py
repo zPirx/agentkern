@@ -1,4 +1,4 @@
-"""Token counting for Craftwerk — exact when possible, honest when not.
+"""Token counting for agentkern — exact when possible, honest when not.
 
 Introduced in patch 30b-pre. Replaces the blind `len // 4` heuristic that
 compaction and the chat panel used. The aggregate of that heuristic was

@@ -33,8 +33,7 @@ def get_available_models():
     return models
 
 def _load_context_list(project_root: Path = None):
-    """List context presets from <project>/.agentkern/context/.
-    Legacy craftwerk/user/context/ is no longer consulted."""
+    """List context presets from <project>/.agentkern/context/."""
     if project_root is None:
         return []
     from agentkern.config import dc_dir as _dc665
