@@ -40,9 +40,13 @@ packages = [
     "agentkern.harness.eval.suites",
     "agentkern.harness.eval.suites.curation",
     "agentkern.harness.eval.suites.qa",
+    "agentkern.harness.scenarios",
+    "agentkern.prompts",
+    "agentkern.skills",
 ]
 package-dir = {"agentkern" = "."}
 
 [tool.setuptools.package-data]
-agentkern = ["prompts/*.md", "skills/*/SKILL.md", "shared_refs/*.md"]
-"agentkern.harness" = ["*.md", "scenarios/*.py"]
+"agentkern.prompts" = ["*.md"]
+"agentkern.skills" = ["*/SKILL.md"]
+"agentkern.harness" = ["*.md"]
