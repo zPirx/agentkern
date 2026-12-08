@@ -3,7 +3,7 @@ from pathlib import Path
 import logging
 
 def load_project_hooks(project_root: Path, registry):
-    """Load .craftwerk/hooks/*.py files."""
+    """Load .agentkern/hooks/*.py files."""
     # Accommodate both old tree and new tree layouts during migration
     from agentkern.config import dc_dir as _dc665
     hooks_dir = _dc665(project_root) / "hooks"

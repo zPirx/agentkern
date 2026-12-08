@@ -10,10 +10,10 @@ DEFAULT_EXCLUDES = [
 ]
 
 def get_excludes():
-    """Load the project's exclude patterns. Lives in .craftwerk/excludes.txt"""
+    """Load the project's exclude patterns. Lives in .agentkern/excludes.txt"""
     import os
     from pathlib import Path
-    project_root = os.environ.get("CRAFTWERK_PROJECT_ROOT", ".")
+    project_root = os.environ.get("AGENTKERN_PROJECT_ROOT", ".")
     from agentkern.config import dc_dir as _dc665
     ex_file = _dc665(project_root) / "excludes.txt"
     if not ex_file.exists():

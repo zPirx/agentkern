@@ -3,11 +3,11 @@ craftwerk/core/config.py
 =========================
 M-001: Split AppConfig into GlobalConfig + ProjectConfig.
 
-GlobalConfig  — lives in ~/.config/craftwerk/
+GlobalConfig  — lives in ~/.config/agentkern/
                User preferences that survive across projects:
                window geometry, fonts, model selection, LLM settings.
 
-ProjectConfig — lives in <project_root>/.craftwerk/
+ProjectConfig — lives in <project_root>/.agentkern/
                Per-project data: contexts, scripts, hooks, excludes,
                architect instructions, edit history, chat sessions.
 
@@ -19,9 +19,9 @@ AppConfig     — thin compatibility shim that owns both and exposes the
 
 Migration
 ---------
-Settings live in ~/.config/craftwerk/settings.json.
+Settings live in ~/.config/agentkern/settings.json.
 
-If <project>/.craftwerk/ does not exist but craftwerk/user/ exists,
+If <project>/.agentkern/ does not exist but craftwerk/user/ exists,
 ProjectConfig leaves the old paths in place and logs a warning so the
 M-003 migration helper can be run explicitly.
 """
@@ -43,7 +43,7 @@ class Key(NamedTuple):
     """One settings key, declared ONCE. The three views below DERIVE from it.
     A key absent from _REGISTRY routes to the project config with no seed."""
     default: Any = _NODEF    # _NODEF = live value, never seeded
-    scope: str = "global"    # global -> ~/.config/craftwerk | project -> .craftwerk/
+    scope: str = "global"    # global -> ~/.config/agentkern | project -> .agentkern/
     owner: str = "host"      # core -> agentkern reads it | host -> the UI owns it
     group: str = ""          # font | element | layout | panel | agent | env | gpu
 
@@ -127,7 +127,7 @@ _REGISTRY: dict[str, Key] = {
     "confirmation_timeout": Key(300, owner="core", group="agent"),
     "acked_warnings":      Key([], owner="core", group="agent"),
     "sandbox_use_docker":  Key(False, owner="core", group="agent"),
-    "sandbox_docker_image": Key("craftwerk-sandbox", owner="core", group="agent"),
+    "sandbox_docker_image": Key("agentkern-sandbox", owner="core", group="agent"),
 
     # -- env (core) --
     "use_conda":           Key(False, owner="core", group="env"),
@@ -241,10 +241,10 @@ INSTRUCTIONS_FILENAME = "agent_instructions.md"
 
 
 def dc_dir(project_root=".") -> "Path":
-    """patch665: THE project data-dir resolver. .craftwerk if present, else fresh .craftwerk."""
+    """patch665: THE project data-dir resolver. .agentkern if present, else fresh .agentkern."""
     from pathlib import Path as _P
     r = _P(project_root)
-    new = r / ".craftwerk"
+    new = r / ".agentkern"
     if new.exists(): return new
     return new
 
@@ -259,7 +259,7 @@ AGENT_NAME_FILENAME = "agent.json"
 DEFAULT_AGENT_NAME = "Agent"
 
 def resolve_agent_name(dc_dir):
-    """Read the agent's display/persona name from .craftwerk/agent.json.
+    """Read the agent's display/persona name from .agentkern/agent.json.
     One source of truth (cf. resolve_instructions_path). Falls back to
     DEFAULT_AGENT_NAME on any miss so prompt assembly never breaks."""
     import json
@@ -274,10 +274,18 @@ def resolve_agent_name(dc_dir):
 
 # ── GlobalConfig ───────────────────────────────────────────────────────────────
 
-class GlobalConfig:
-    """User preferences stored in ~/.config/craftwerk/settings.json."""
+def user_dir() -> "Path":
+    """Settings, models, tokenizers and logs belong to the person, so they live in the platform's config home.
 
-    CONFIG_DIR = Path.home() / ".config" / "craftwerk"
+    -> ~/.config/agentkern on Linux, ~/Library/Application Support/agentkern on macOS, %APPDATA%/agentkern on Windows."""
+    from platformdirs import user_config_dir
+    return Path(user_config_dir("agentkern", appauthor=False))
+
+
+class GlobalConfig:
+    """User preferences stored in ~/.config/agentkern/settings.json."""
+
+    CONFIG_DIR = user_dir()
 
     def __init__(self):
         self.config_dir = self.CONFIG_DIR
@@ -330,9 +338,9 @@ class GlobalConfig:
 # ── ProjectConfig ──────────────────────────────────────────────────────────────
 
 class ProjectConfig:
-    """Per-project data stored in <project_root>/.craftwerk/."""
+    """Per-project data stored in <project_root>/.agentkern/."""
 
-    DC_DIR = ".craftwerk"  # folder name inside every project root
+    DC_DIR = ".agentkern"  # folder name inside every project root
 
     def __init__(self, project_root: Path):
         self.project_root = project_root.resolve()
@@ -341,7 +349,7 @@ class ProjectConfig:
         self._legacy = not self.dc_dir.exists()
         if self._legacy:
             logging.info(
-                "[M-001] Project '%s' has no .craftwerk/ — using legacy "
+                "[M-001] Project '%s' has no .agentkern/ — using legacy "
                 "craftwerk/user/ layout. Run the M-003 migration helper to upgrade.",
                 self.project_root.name,
             )
@@ -352,7 +360,7 @@ class ProjectConfig:
         self._base.mkdir(parents=True, exist_ok=True)
 
         # Public paths — all code should use these, not hardcoded strings
-        self.config_file              = self._base / "craftwerk_settings.json"
+        self.config_file              = self._base / "agentkern_settings.json"
         self.context_dir              = self._base / "context"
         self.presets_dir              = self.context_dir   # deprecated alias
         self.scripts_dir              = self._base / "scripts"
@@ -433,7 +441,7 @@ class AppConfig:
     def __init__(self, project_root: Path | None = None):
         if project_root is None:
             project_root = Path(
-                os.environ.get("CRAFTWERK_PROJECT_ROOT", ".")
+                os.environ.get("AGENTKERN_PROJECT_ROOT", ".")
             ).resolve()
 
         self.global_cfg  = GlobalConfig()

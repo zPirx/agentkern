@@ -10,7 +10,7 @@ def run(live=False):
         [["tool_start", {"id": "s1", "name": "save_finding", "index": 0}],
          ["tool_arg", {"index": 0, "chunk":
           '{"path": "agentkern/config.py", "title": "probe", '
-          '"body": "dc_dir resolves .craftwerk first."}'}]],
+          '"body": "dc_dir resolves .agentkern first."}'}]],
         [["text", "finding saved, done."]],
     ])
     with HarnessRun(script=script, live=live) as h:

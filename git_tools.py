@@ -36,7 +36,7 @@ def is_git_repo(root: Path) -> bool:
 
 def ensure_repo(root: Path) -> bool:
     """Init a git repo at `root` if one does not already exist. Also make
-    sure .craftwerk/ is git-ignored so the store/db never gets committed.
+    sure .agentkern/ is git-ignored so the store/db never gets committed.
     Returns True if a repo is present afterwards."""
     if not git_available():
         return False
@@ -49,14 +49,14 @@ def ensure_repo(root: Path) -> bool:
     # every call is safe and fixes commit-on-edit.
     # patch579: seed agent identity ONLY when the repo has none, so we
     # never clobber a user's own git identity (was unconditional -> external
-    # repos committed as "Craftwerk Agent"). Still satisfies patch134b:
+    # repos committed as "agentkern"). Still satisfies patch134b:
     # an unborn-HEAD repo with no identity gets seeded for commit_edit.
     _id = _git(["config", "user.email"], root)
     if not (_id.returncode == 0 and _id.stdout.strip()):
-        _git(["config", "user.email", "agent@craftwerk.local"], root)
-        _git(["config", "user.name", "Craftwerk Agent"], root)
+        _git(["config", "user.email", "agent@agentkern.local"], root)
+        _git(["config", "user.name", "agentkern"], root)
     gi = root / ".gitignore"
-    line = ".craftwerk/"
+    line = ".agentkern/"
     existing = gi.read_text(encoding="utf-8") if gi.exists() else ""
     if line not in existing.splitlines():
         with gi.open("a", encoding="utf-8") as f:
@@ -67,7 +67,7 @@ def ensure_repo(root: Path) -> bool:
 
 
 def shadow_branch_name(session_id: str) -> str:
-    return f"craftwerk/session-{session_id}"
+    return f"agentkern/session-{session_id}"
 
 
 def ensure_shadow_branch(root: Path, session_id: str) -> str | None:
@@ -210,8 +210,8 @@ def commit_edit(event_id: str, file_path, session_id: str):
         else:
             rel = str(fp)
 
-        branch = shadow_branch_name(session_id) if session_id else "craftwerk/session-unknown"
-        msg = (f"[craftwerk] edit {rel}\n\n"
+        branch = shadow_branch_name(session_id) if session_id else "agentkern/session-unknown"
+        msg = (f"[agentkern] edit {rel}\n\n"
                f"event={event_id} session={session_id}")
         sha = _git_commit_file_plumbing(root, rel, branch, msg)
         if sha:
@@ -242,7 +242,7 @@ def restore_to_sha(sha: str):
         dirty = _git(["status", "--porcelain"], root)
         if dirty.returncode == 0 and dirty.stdout.strip():
             st = _git(["stash", "push", "-u", "-m",
-                       f"craftwerk pre-restore {sha}"], root)
+                       f"agentkern pre-restore {sha}"], root)
             out["stashed"] = st.returncode == 0
         # 1125: content-restore, never detach - HEAD stays on the branch;
         # continued work commits normally (a detached restore orphaned a

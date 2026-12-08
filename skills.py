@@ -14,7 +14,7 @@ A skill is a markdown file with YAML-ish frontmatter:
 
 Skills live in two folders:
   - craftwerk/core/skills/      — defaults shipped with the host
-  - <project>/.craftwerk/skills/ — project-local skills
+  - <project>/.agentkern/skills/ — project-local skills
 
 Project-local skills override defaults of the same name. Each skill's
 description is injected into the system prompt; the body is loaded on
@@ -177,7 +177,7 @@ def _load_skill_file(skill_file: Path, source: str, base_for_relpath: Path) -> S
 
 # --- patch451 (G2-6): HUMAN-ONLY install of an agent-drafted skill ---
 def install_pending_skill(project_root, name: str) -> Path:
-    """Move .craftwerk/pending_skills/<name>/ -> .craftwerk/skills/<name>/.
+    """Move .agentkern/pending_skills/<name>/ -> .agentkern/skills/<name>/.
     Human-invoked only (bridge/CLI); marks the pending_tasks row done (best-effort)."""
     import shutil as _sh
     root = Path(project_root)
@@ -261,7 +261,7 @@ def discover_skills(project_root: Path | None, app_root: Path | None = None,
                     include_disabled: bool = False) -> list[Skill]:
     """Return the merged skill catalog for the current session.
 
-    Project-local skills (`<project>/.craftwerk/skills/*.md`) override
+    Project-local skills (`<project>/.agentkern/skills/*.md`) override
     defaults (`<app>/craftwerk/core/skills/*.md`) of the same name.
 
     `app_root` defaults to the craftwerk package directory; passing it

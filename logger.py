@@ -15,19 +15,19 @@ class QueueHandler(logging.Handler):
             self.handleError(record)
 
 def setup_logging():
-    """Set up logging into the active project's .craftwerk/logs/ directory.
+    """Set up logging into the active project's .agentkern/logs/ directory.
 
-    Uses CRAFTWERK_PROJECT_ROOT (set by main_window at startup) to find the
-    project. Falls back to ~/.config/craftwerk/logs/ if no project is
+    Uses AGENTKERN_PROJECT_ROOT (set by main_window at startup) to find the
+    project. Falls back to ~/.config/agentkern/logs/ if no project is
     set — never writes to craftwerk/user/, which was a legacy path.
     """
     import os
-    project_root = os.environ.get("CRAFTWERK_PROJECT_ROOT", "")
+    project_root = os.environ.get("AGENTKERN_PROJECT_ROOT", "")
     if project_root:
         from agentkern.config import dc_dir as _dc665
         log_dir = _dc665(project_root) / "logs"
     else:
-        log_dir = Path.home() / ".config" / "craftwerk" / "logs"
+        log_dir = __import__("agentkern.config", fromlist=["user_dir"]).user_dir() / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
 
     logger = logging.getLogger()
@@ -39,7 +39,7 @@ def setup_logging():
 
     formatter = logging.Formatter("[%(asctime)s] [%(levelname)s] [%(name)s] %(message)s", datefmt="%H:%M:%S")
 
-    fh = RotatingFileHandler(log_dir / "craftwerk.log", maxBytes=5*1024*1024, backupCount=3, encoding="utf-8")
+    fh = RotatingFileHandler(log_dir / "agentkern.log", maxBytes=5*1024*1024, backupCount=3, encoding="utf-8")
     fh.setFormatter(formatter)
     logger.addHandler(fh)
 

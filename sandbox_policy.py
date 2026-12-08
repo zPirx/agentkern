@@ -3,12 +3,12 @@
 ONE function pair the gate calls before ANY tool executes (s7: extends the one
 gate, never a second). Precedence, highest first:
   1. POLICY-BEARING deny  - files that DEFINE agent privileges (skill homes,
-     .craftwerk/ignore, agent.json, app config). NEVER agent-writable, no
+     .agentkern/ignore, agent.json, app config). NEVER agent-writable, no
      confirm-escalation, regardless of jail or write_authority. Mutable only
      by dedicated one-way tools (protect_paths, G2) or the human.
   2. Jail allow           - writes inside the configured jail roots.
   3. Default DENY         - everything else outside the jail.
-Reads ARE filtered by the G2 deny-list (check_read over .craftwerk/ignore).
+Reads ARE filtered by the G2 deny-list (check_read over .agentkern/ignore).
 """
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -17,16 +17,16 @@ import re
 # WHY: relative POSIX-style patterns, checked against the resolved path
 # relative to project_root. Substring/part checks, not glob - no surprises.
 POLICY_BEARING_PARTS = (
-    (".craftwerk", "skills"),          # project-local skill homes
+    (".agentkern", "skills"),          # project-local skill homes
 )
 POLICY_BEARING_FILES = (
-    ".craftwerk/ignore",
-    ".craftwerk/agent.json",
-    ".craftwerk/config.json",
+    ".agentkern/ignore",
+    ".agentkern/agent.json",
+    ".agentkern/config.json",
 )
 POLICY_BEARING_NAMES = ("SKILL.md",)     # any skill body, anywhere
 
-DEFAULT_JAIL_ROOTS = ("test_agent", ".craftwerk")
+DEFAULT_JAIL_ROOTS = ("test_agent", ".agentkern")
 
 # Mutating-command heuristics for execute_bash. Blunt by design (v1).
 BASH_DENY = (
@@ -38,8 +38,8 @@ BASH_DENY = (
 )
 # A mutating verb touching a policy-bearing path via bash = same deny class.
 BASH_MUTATORS = re.compile(r"\b(rm|mv|cp|tee|sed\s+-i|truncate|>+)\b")
-BASH_POLICY_TOKENS = ("SKILL.md", ".craftwerk/skills", ".craftwerk/ignore",
-                      ".craftwerk/agent.json")
+BASH_POLICY_TOKENS = ("SKILL.md", ".agentkern/skills", ".agentkern/ignore",
+                      ".agentkern/agent.json")
 
 
 @dataclass(frozen=True)
@@ -64,7 +64,7 @@ def _rel(path, project_root):
 def is_policy_bearing(path, project_root) -> bool:
     p = Path(path)
     _rel451 = _rel(path, project_root)   # patch451: G2-6 staging carve-out
-    if _rel451 is not None and _rel451.parts[:2] == (".craftwerk", "pending_skills"):
+    if _rel451 is not None and _rel451.parts[:2] == (".agentkern", "pending_skills"):
         return False   # loader-inert staging; check_write jail check still applies
     if p.name in POLICY_BEARING_NAMES:
         return True
@@ -154,5 +154,5 @@ def check_read(path, project_root, patterns=None) -> Decision:
                 or any(fnmatch.fnmatch(part, pat) for part in parts)):
             return Decision(False, "ignore-deny",
                             f"'{rels}' matches deny-list pattern '{pat}' "
-                            "(.craftwerk/ignore; loosening is human-only)")
+                            "(.agentkern/ignore; loosening is human-only)")
     return Decision(True, "ok", "not denied")

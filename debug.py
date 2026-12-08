@@ -6,7 +6,7 @@ config key `debug_channels` (a dict). When off, log() is a cheap no-op.
 
 When on, a line goes to TWO sinks:
   - the System Log (tagged "[<channel>] ..."), live in the UI
-  - a per-session file .craftwerk/logs/debug/session_<ts>.log
+  - a per-session file .agentkern/logs/debug/session_<ts>.log
 
 Layering: this lives in `core` but the System-Log sink lives in `ui_qt`.
 global_logs is imported LAZILY inside the log call so importing this module

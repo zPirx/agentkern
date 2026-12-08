@@ -15,7 +15,7 @@ from agentkern.agent_types import (
 from agentkern.tool_registry import registry
 
 def get_available_models():
-    models_dir = Path.home() / ".config" / "craftwerk" / "models"
+    models_dir = __import__("agentkern.config", fromlist=["user_dir"]).user_dir() / "models"
     if not models_dir.exists(): return []
     models = []
     for f in models_dir.glob("*.yaml"):
@@ -33,7 +33,7 @@ def get_available_models():
     return models
 
 def _load_context_list(project_root: Path = None):
-    """List context presets from <project>/.craftwerk/context/.
+    """List context presets from <project>/.agentkern/context/.
     Legacy craftwerk/user/context/ is no longer consulted."""
     if project_root is None:
         return []
@@ -91,7 +91,7 @@ def _build_system(options=None, project_root: Path = None, itemize=False):
     # 1. Load Core System Prompt
     app_prompts_dir = Path(__file__).parent / "prompts"
     core_file = app_prompts_dir / "core.md"
-    base = core_file.read_text(encoding="utf-8") if core_file.exists() else "You are the craftwerk agent."
+    base = core_file.read_text(encoding="utf-8") if core_file.exists() else "You are an AI coding agent."
 
     # patch156: inject per-project agent name. Read every turn (this fn already
     # re-reads core.md per turn) so a rename propagates next turn. Placeholder if

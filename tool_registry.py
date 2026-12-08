@@ -82,7 +82,7 @@ class ToolRegistry:
 
     # Tools that mutate the filesystem, the selection, or run code.
     # Blocked when agent_mode != 'agent'.
-    # patch423: tools subject to the G2 deny-list (.craftwerk/ignore)
+    # patch423: tools subject to the G2 deny-list (.agentkern/ignore)
     READ_TOOLS = {"read_file", "search_file_content", "search_files"}
 
     WRITE_TOOLS = {
@@ -652,14 +652,14 @@ class ProtectPathsArgs(BaseModel):
 
 @registry.register
 class ProtectPathsTool(Tool):
-    """patch448 (G2-4): ONE-WAY append to .craftwerk/ignore - the agent may
+    """patch448 (G2-4): ONE-WAY append to .agentkern/ignore - the agent may
     TIGHTEN the deny-list, never loosen it. No removal tool exists (enforcement
     by absence, ROADMAP s8 G2-4); the file itself is POLICY-BEARING (G1-denied
     to every generic write tool). Deliberately NOT in WRITE_TOOLS: tightening
     is safe in any mode, including read-authority spans."""
     name = "protect_paths"
     description = ("Protect a path from ever being read into context: appends "
-                   "pattern + reason to the project deny-list (.craftwerk/ignore). "
+                   "pattern + reason to the project deny-list (.agentkern/ignore). "
                    "ONE-WAY - there is no tool to remove a protection; only the "
                    "human can loosen. No negation patterns.")
     args_schema = ProtectPathsArgs
@@ -1156,7 +1156,7 @@ class OpenInWorkspaceTool(Tool):
             root = Path(project.project_root).resolve()
         else:
             import os as _os
-            root = Path(_os.environ.get("CRAFTWERK_PROJECT_ROOT", ".")).resolve()  # patch135
+            root = Path(_os.environ.get("AGENTKERN_PROJECT_ROOT", ".")).resolve()  # patch135
         full = (root / args.path).resolve()
         if full.exists():
             return ToolResult(content=f"Successfully queued '{args.path}' to open in workspace.")
@@ -1752,7 +1752,7 @@ class ExecuteBashTool(Tool):
     Executes a bash command inside a disposable Docker sandbox container.
 
     Architecture:
-        - The Dev Center runs on the HOST (never inside Docker).
+        - agentkern runs on the host machine (never inside Docker).
         - This tool spins up a temporary container per-call.
         - The rldeck project root is mounted at /workspace (read-write).
         - The container is destroyed immediately after the command exits.
@@ -1769,7 +1769,7 @@ class ExecuteBashTool(Tool):
             CMD ["/bin/bash"]
 
         Build it with:
-            docker build -t craftwerk-sandbox .
+            docker build -t agentkern-sandbox .
 
     Security model:
         - Container runs as non-root (uid 1000) by default.
@@ -1793,7 +1793,7 @@ class ExecuteBashTool(Tool):
 
     # ── Configuration ──────────────────────────────────────────────────────
     # Override these via context["config"] or change the defaults here.
-    SANDBOX_IMAGE   = "craftwerk-sandbox"
+    SANDBOX_IMAGE   = "agentkern-sandbox"
     MAX_OUTPUT_CHARS = 12_000   # truncate very long outputs before sending to LLM
     MAX_TIMEOUT     = 300
 
@@ -1811,7 +1811,7 @@ class ExecuteBashTool(Tool):
             host_root = str(Path(project.project_root).resolve())
         else:
             import os as _os
-            host_root = str(Path(_os.environ.get("CRAFTWERK_PROJECT_ROOT", ".")).resolve())  # patch135
+            host_root = str(Path(_os.environ.get("AGENTKERN_PROJECT_ROOT", ".")).resolve())  # patch135
 
         try:
             if use_docker:
@@ -1947,7 +1947,7 @@ class ReadProjectPresetsArgs(BaseModel):
 class ReadProjectPresetsTool(Tool):
     """
     Scans the rldeck project's own preset YAML files (presets/ directory).
-    These are the run configuration presets — not the Dev Center file-selection
+    These are the run configuration presets — not the context-preset file-selection
     presets. They define training hyperparameters, agent configs, game setups etc.
 
     Use this when the user asks about:
@@ -1961,7 +1961,7 @@ class ReadProjectPresetsTool(Tool):
         "Scan the rldeck project presets/ directory for YAML run configuration "
         "files. Returns file paths and names. Set include_content=True to also "
         "return the YAML content of each file. Use this to browse training configs, "
-        "agent hyperparameters, and game setups — NOT for Dev Center file-selection "
+        "agent hyperparameters, and game setups — NOT for context-preset file-selection "
         "presets (use list_context() for those)."
     )
     args_schema = ReadProjectPresetsArgs
@@ -2074,7 +2074,7 @@ class ListDirectoryTool(Tool):
         if root is None:
             # Last-resort fallback. Should never trigger in normal flow.
             import os as _os
-            root = _P(_os.environ.get("CRAFTWERK_PROJECT_ROOT", ".")).resolve()  # patch135
+            root = _P(_os.environ.get("AGENTKERN_PROJECT_ROOT", ".")).resolve()  # patch135
 
         # Defensive arg cleanup: some models pass the literal string '""'
         # (two quote chars) when they mean "no path". Strip surrounding
@@ -2116,15 +2116,15 @@ class ListDirectoryTool(Tool):
         # get_excludes() reads RLDECK_PROJECT_ROOT env var. Make sure it's
         # set correctly for this call so the right excludes.txt is read.
         import os as _os
-        _saved_env = _os.environ.get("CRAFTWERK_PROJECT_ROOT")
-        _os.environ["CRAFTWERK_PROJECT_ROOT"] = str(root)  # patch135
+        _saved_env = _os.environ.get("AGENTKERN_PROJECT_ROOT")
+        _os.environ["AGENTKERN_PROJECT_ROOT"] = str(root)  # patch135
         try:
             excludes = get_excludes()
         finally:
             if _saved_env is None:
-                _os.environ.pop("CRAFTWERK_PROJECT_ROOT", None)
+                _os.environ.pop("AGENTKERN_PROJECT_ROOT", None)
             else:
-                _os.environ["CRAFTWERK_PROJECT_ROOT"] = _saved_env  # patch135
+                _os.environ["AGENTKERN_PROJECT_ROOT"] = _saved_env  # patch135
 
         entries = []
         if args.recursive:

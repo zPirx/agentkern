@@ -21,9 +21,9 @@ Design (a strict, cached fallback ladder; never raises into callers):
             against Tier A once it loads.
 
 Scope of the vocab cache is PER MODEL FAMILY, not per project: the 12.8 MB
-tokenizer.json lives at ~/.config/craftwerk/tokenizers/<adapter_id>.json
+tokenizer.json lives at ~/.config/agentkern/tokenizers/<adapter_id>.json
 and is shared across every project. It is never copied into a project's
-.craftwerk/.
+.agentkern/.
 
 Public surface:
     counter = get_counter(adapter_id="qwen3", server=None)
@@ -60,7 +60,7 @@ _HF_SOURCES = {
 
 def _config_root() -> Path:
     return Path(os.environ.get("AGENTKERN_CONFIG",
-                               Path.home() / ".config" / "craftwerk"))
+                               __import__("agentkern.config", fromlist=["user_dir"]).user_dir()))
 
 
 def _vocab_cache_path(adapter_id: str) -> Path:
