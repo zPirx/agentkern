@@ -1,0 +1,7 @@
+werk/
+werkguide.local.ini
+.venv/
+__pycache__/
+dist/
+*.egg-info/
+build/
