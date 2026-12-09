@@ -33,11 +33,11 @@ def get_available_models():
     return models
 
 def _load_context_list(project_root: Path = None):
-    """List context presets from <project>/.agentkern/context/."""
+    """List context presets from the host folder, or <project>/.agentkern/context/ where none is set."""
     if project_root is None:
         return []
-    from agentkern.config import dc_dir as _dc665
-    presets_dir = _dc665(project_root) / "context"
+    from agentkern.config import host_paths
+    presets_dir = host_paths(project_root)[0]
     if not presets_dir.exists():
         return []
     result = []

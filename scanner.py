@@ -10,12 +10,12 @@ DEFAULT_EXCLUDES = [
 ]
 
 def get_excludes():
-    """Load the project's exclude patterns. Lives in .agentkern/excludes.txt"""
+    """Load the project's exclude patterns from the host folder, or .agentkern/excludes.txt."""
     import os
     from pathlib import Path
     project_root = os.environ.get("AGENTKERN_PROJECT_ROOT", ".")
-    from agentkern.config import dc_dir as _dc665
-    ex_file = _dc665(project_root) / "excludes.txt"
+    from agentkern.config import host_paths
+    ex_file = host_paths(project_root)[1]
     if not ex_file.exists():
         ex_file.parent.mkdir(parents=True, exist_ok=True)
         ex_file.write_text("\n".join(DEFAULT_EXCLUDES), encoding="utf-8")

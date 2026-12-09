@@ -247,6 +247,28 @@ def dc_dir(project_root=".") -> "Path":
     return new
 
 
+# A host keeps its context presets and excludes.txt where it chooses; None keeps them in .agentkern.
+_HOST_PATHS = {"context_dir": None, "excludes_dir": None}
+
+
+def set_host_paths(context_dir=None, excludes_dir=None):
+    """Let the host name the folder of its context presets and the folder of its excludes.txt.
+
+    A relative folder resolves against each project root, since a tool may switch the root per call."""
+    _HOST_PATHS["context_dir"] = context_dir
+    _HOST_PATHS["excludes_dir"] = excludes_dir
+
+
+def host_paths(project_root="."):
+    """Return the context-preset folder and the excludes.txt path of one project root."""
+    root = Path(project_root)
+    context = _HOST_PATHS["context_dir"]
+    excludes = _HOST_PATHS["excludes_dir"]
+    context_dir = root / context if context is not None else dc_dir(root) / "context"
+    excludes_dir = root / excludes if excludes is not None else dc_dir(root)
+    return context_dir, excludes_dir / "excludes.txt"
+
+
 def resolve_instructions_path(dc_dir):
     """Return the project-instructions path (agent_instructions.md)."""
     from pathlib import Path as _P
@@ -351,14 +373,13 @@ class ProjectConfig:
 
         # Public paths — all code should use these, not hardcoded strings
         self.config_file              = self._base / "agentkern_settings.json"
-        self.context_dir              = self._base / "context"
+        self.context_dir, self.excludes_file = host_paths(self.project_root)
         self.presets_dir              = self.context_dir   # deprecated alias
         self.scripts_dir              = self._base / "scripts"
         self.reference_dir            = self._base / "reference"
         self.hooks_dir                = self._base / "hooks"
         self.edit_history_db          = self._base / "edit_history.db"
         self.chat_sessions_dir        = self._base / "chat_sessions"
-        self.excludes_file            = self._base / "excludes.txt"
         self.architect_instructions   = resolve_instructions_path(self._base)
 
         for d in [self.context_dir, self.scripts_dir, self.reference_dir]:
