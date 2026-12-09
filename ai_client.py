@@ -91,6 +91,9 @@ def _build_system(options=None, project_root: Path = None, itemize=False):
     app_prompts_dir = Path(__file__).parent / "prompts"
     core_file = app_prompts_dir / "core.md"
     base = core_file.read_text(encoding="utf-8") if core_file.exists() else "You are an AI coding agent."
+    from agentkern.config import host_prompt
+    if host_prompt():
+        base += "\n\n" + host_prompt()
 
     # patch156: inject per-project agent name. Read every turn (this fn already
     # re-reads core.md per turn) so a rename propagates next turn. Placeholder if

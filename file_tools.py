@@ -67,6 +67,12 @@ def _jail(p, project_root=None, allow_app_skills=False):
         if _is_under(resolved, APP_SKILLS_DIR):
             return resolved
 
+    if allow_app_skills:
+        from agentkern.config import host_skills_dir
+        _host = host_skills_dir()
+        if _host is not None and _is_under(resolved, _host):
+            return resolved
+
     if not _is_under(resolved, root) and resolved != root:
         raise ValueError(f"Path outside project: {p}")
     return resolved

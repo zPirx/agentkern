@@ -113,11 +113,11 @@ def _load_skill_file(skill_file: Path, source: str, base_for_relpath: Path) -> S
         write_auth = "read"
 
     # [onboard-skills-abs-v1]
-    # Default skills live inside the app, not the project. Emit the
+    # Default and host skills live outside the project. Emit the
     # absolute path so the agent's read_file call resolves cleanly
     # against the read-only exemption in file_tools._jail. Project
     # skills keep their project-relative path.
-    if source == "default":
+    if source in ("default", "host"):
         relative_path = str(skill_file.resolve())
     else:
         try:
@@ -277,6 +277,15 @@ def discover_skills(project_root: Path | None, app_root: Path | None = None,
     if default_dir.is_dir():
         for f in sorted(default_dir.glob("*/SKILL.md")):
             skill = _load_skill_file(f, source="default", base_for_relpath=app_root)
+            if skill:
+                catalog[skill.name] = skill
+
+    # 1b. Host (overrides defaults by name; a project skill overrides it)
+    from agentkern.config import host_skills_dir
+    host_dir = host_skills_dir()
+    if host_dir is not None and host_dir.is_dir():
+        for f in sorted(host_dir.glob("*/SKILL.md")):
+            skill = _load_skill_file(f, source="host", base_for_relpath=host_dir)
             if skill:
                 catalog[skill.name] = skill
 

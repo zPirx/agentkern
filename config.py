@@ -265,6 +265,30 @@ def set_host_paths(context_dir=None, excludes_dir=None, settings_file=None, conf
     _HOST_PATHS["scripts_dir"] = scripts_dir
 
 
+_HOST = {"prompt": None, "skills_dir": None}
+
+
+def set_host_prompt(line=None):
+    """Let the host add one passage to the system prompt, after core.md; None removes it."""
+    _HOST["prompt"] = line
+
+
+def set_host_skills(skills_dir=None):
+    """Let the host offer its own skills folder, read between the package skills and the project skills."""
+    _HOST["skills_dir"] = skills_dir
+
+
+def host_prompt():
+    """The passage the host set, or None."""
+    return _HOST["prompt"]
+
+
+def host_skills_dir():
+    """The host skills folder as a resolved Path, or None where the host set none."""
+    value = _HOST["skills_dir"]
+    return Path(value).expanduser().resolve() if value is not None else None
+
+
 def host_path(project_root, key, default):
     """Return the host path named key under one project root, or default where the host set none."""
     value = _HOST_PATHS[key]
