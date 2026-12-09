@@ -1369,11 +1369,14 @@ class ListContextTool(Tool):
     description = "List all available contexts with their names and paths."
 
     def execute(self, args: BaseModel | None, context: dict[str, Any]) -> ToolResult:
+        import os as _os
         from agentkern.ai_client import _load_context_list
-        data = _load_context_list()
+        from agentkern.config import host_paths
+        _project_root = Path(_os.environ.get("AGENTKERN_PROJECT_ROOT", ".")).resolve()
+        data = _load_context_list(_project_root)
         if data:
             return ToolResult(content=json.dumps(data, indent=2))
-        return ToolResult(content="No presets found. Check the .agentkern/context/ folder.")
+        return ToolResult(content="No presets found. Check the " + str(host_paths(_project_root)[0]) + " folder.")
 
 class LoadContextArgs(BaseModel):
     name: str = Field(..., description="Preset name as returned by list_context")
