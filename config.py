@@ -247,16 +247,28 @@ def dc_dir(project_root=".") -> "Path":
     return new
 
 
-# A host keeps its context presets and excludes.txt where it chooses; None keeps them in .agentkern.
-_HOST_PATHS = {"context_dir": None, "excludes_dir": None}
+# A host keeps the paths it names here where it chooses; None keeps the agentkern default.
+_HOST_PATHS = {"context_dir": None, "excludes_dir": None, "settings_file": None,
+               "config_dir": None, "scripts_dir": None}
 
 
-def set_host_paths(context_dir=None, excludes_dir=None):
-    """Let the host name the folder of its context presets and the folder of its excludes.txt.
+def set_host_paths(context_dir=None, excludes_dir=None, settings_file=None, config_dir=None,
+                   scripts_dir=None):
+    """Let the host keep data it shares with the engine in its own folders.
 
-    A relative folder resolves against each project root, since a tool may switch the root per call."""
+    A relative project path resolves against each project root, since a tool may switch the root per call;
+    config_dir is the global settings folder, holding settings.json, models, tokenizers and logs."""
     _HOST_PATHS["context_dir"] = context_dir
     _HOST_PATHS["excludes_dir"] = excludes_dir
+    _HOST_PATHS["settings_file"] = settings_file
+    _HOST_PATHS["config_dir"] = config_dir
+    _HOST_PATHS["scripts_dir"] = scripts_dir
+
+
+def host_path(project_root, key, default):
+    """Return the host path named key under one project root, or default where the host set none."""
+    value = _HOST_PATHS[key]
+    return Path(project_root) / value if value is not None else default
 
 
 def host_paths(project_root="."):
@@ -298,17 +310,17 @@ def user_dir() -> "Path":
     """Settings, models, tokenizers and logs belong to the person, so they live in the platform's config home.
 
     -> ~/.config/agentkern on Linux, ~/Library/Application Support/agentkern on macOS, %APPDATA%/agentkern on Windows."""
+    if _HOST_PATHS["config_dir"] is not None:
+        return Path(_HOST_PATHS["config_dir"]).expanduser()
     from platformdirs import user_config_dir
     return Path(user_config_dir("agentkern", appauthor=False))
 
 
 class GlobalConfig:
-    """User preferences stored in ~/.config/agentkern/settings.json."""
-
-    CONFIG_DIR = user_dir()
+    """User preferences stored in settings.json under user_dir()."""
 
     def __init__(self):
-        self.config_dir = self.CONFIG_DIR
+        self.config_dir = user_dir()
         self.config_dir.mkdir(parents=True, exist_ok=True)
 
         self.config_file  = self.config_dir / "settings.json"
@@ -372,10 +384,11 @@ class ProjectConfig:
         self._base.mkdir(parents=True, exist_ok=True)
 
         # Public paths — all code should use these, not hardcoded strings
-        self.config_file              = self._base / "agentkern_settings.json"
+        self.config_file              = host_path(
+            self.project_root, "settings_file", self._base / "agentkern_settings.json")
         self.context_dir, self.excludes_file = host_paths(self.project_root)
         self.presets_dir              = self.context_dir   # deprecated alias
-        self.scripts_dir              = self._base / "scripts"
+        self.scripts_dir              = host_path(self.project_root, "scripts_dir", self._base / "scripts")
         self.reference_dir            = self._base / "reference"
         self.hooks_dir                = self._base / "hooks"
         self.edit_history_db          = self._base / "edit_history.db"
