@@ -238,13 +238,14 @@ class RoutedDict(dict):
 INSTRUCTIONS_FILENAME = "agent_instructions.md"
 
 
-def dc_dir(project_root=".") -> "Path":
-    """patch665: THE project data-dir resolver. .agentkern if present, else fresh .agentkern."""
+def project_data_dir(project_root=".") -> "Path":
+    """The folder under a project root where the engine keeps its store, logs, skills and hooks."""
     from pathlib import Path as _P
-    r = _P(project_root)
-    new = r / ".agentkern"
-    if new.exists(): return new
-    return new
+    return _P(project_root) / ".agentkern"
+
+
+# The name hosts on agentkern 0.1.3 and earlier call; it resolves the same folder.
+dc_dir = project_data_dir
 
 
 # A host keeps the paths it names here where it chooses; None keeps the agentkern default.
