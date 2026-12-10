@@ -1,2 +1,6 @@
 # a made-up value in the fixture of the findings-recall suite, no secret
 f5b18f593fc65aa02582aecf821c13aa9bab42ee:harness/eval/suites/qa/findings_recall.py:generic-api-key:10
+# tests/test_secret_scan.py feeds fake secrets to agentkern.secret_scan.redact: the jwt.io sample token and a
+# made-up api_key; neither was ever a credential
+62bcb0c9e1b4b0703583e8dac68742d93dd49d28:tests/test_secret_scan.py:generic-api-key:28
+62bcb0c9e1b4b0703583e8dac68742d93dd49d28:tests/test_secret_scan.py:jwt:16
