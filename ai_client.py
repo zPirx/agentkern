@@ -634,9 +634,14 @@ def compact_messages(messages, model_config, options, session_id, emit=None,
                     "range(s) %s -- two bars claim the same turns; expand "
                     "will be ambiguous.", len(_cd["overlaps"]), _cd["overlaps"])
             if _cd["gaps"]:
-                _lg86.warning(
+                _lg86.info(
                     "[COMPACT] post-fold GAP: holes between summary ranges "
-                    "%s -- turns neither folded nor summarized.", _cd["gaps"])
+                    "%s -- their turns are raw in context unless UNCOVERED names them.", _cd["gaps"])
+            if _cd.get("uncovered"):
+                _lg86.warning(
+                    "[COMPACT] post-fold UNCOVERED: %d folded turn(s) no standing summary covers, first "
+                    "seqs %s -- the model sees neither the turn nor a summary of it.",
+                    len(_cd["uncovered"]), _cd["uncovered"][:8])
             if _cd["n_summaries"] >= 4:
                 _lg86.warning(
                     "[COMPACT] post-fold ACCRETION: %d level-1 summaries "

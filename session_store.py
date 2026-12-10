@@ -588,7 +588,14 @@ def coverage_diagnostics(session_id):
             "WHERE e.session_id=? AND t.status='active' "
             "AND COALESCE(t.in_context,1)=2", (session_id,)).fetchone()[0]
 
-        return {"summaries": summaries, "overlaps": overlaps, "gaps": gaps,
+        # the loss itself: a folded turn no standing summary covers - the model sees neither it nor a summary of it
+        fseqs = [r[0] for r in c.execute(
+            "SELECT e.seq FROM chat_turns t JOIN events e ON e.id=t.event_id "
+            "WHERE e.session_id=? AND t.status='active' AND COALESCE(t.in_context,1)=0 "
+            "AND COALESCE(t.pinned,0)=0 ORDER BY e.seq", (session_id,))]
+        uncovered = [s for s in fseqs if not any(f <= s <= t for f, t in ranges)]
+
+        return {"summaries": summaries, "overlaps": overlaps, "gaps": gaps, "uncovered": uncovered,
                 "tail": tail, "folded": folded, "evicted": evicted,
                 "n_summaries": len(summaries)}
     except Exception as _e:
