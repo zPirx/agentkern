@@ -9,6 +9,9 @@ import subprocess
 import time
 import uuid
 
+# The longest one write waits for the child to take its input before it returns a short count.
+WRITE_TIMEOUT_S = 10.0
+
 RING_CAP = 262144  # 256k byte ring per session
 
 
@@ -63,6 +66,21 @@ class ProcSession:
             if len(self._ring) > RING_CAP:
                 del self._ring[: len(self._ring) - RING_CAP]
 
+    def _write_all(self, data):
+        """Write every byte to the non-blocking master, draining output while the buffer is full; return the total."""
+        import select
+        view, total = memoryview(data), 0
+        deadline = time.time() + WRITE_TIMEOUT_S
+        while total < len(view) and time.time() < deadline:
+            try:
+                total += os.write(self._master, view[total:])
+            except (BlockingIOError, InterruptedError):
+                self._drain()
+                select.select([], [self._master], [], 0.05)
+            except OSError:
+                break  # pty closed (child gone)
+        return total
+
     def read(self, max_bytes=16384):
         """Drain pty, return up to max_bytes decoded (consumed from ring)."""
         self._drain()
@@ -76,7 +94,7 @@ class ProcSession:
 
     def write(self, text):
         """Write to child stdin. Caller gates authorization (K6)."""
-        return os.write(self._master, text.encode("utf-8"))
+        return self._write_all(text.encode("utf-8"))
 
     # --- lifecycle ---
     @property
