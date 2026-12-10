@@ -3,7 +3,7 @@ many it processed again, and which spine events since the previous send changed 
 from agentkern.store_db import append_event, connect
 
 # spine events that change the assembled context between two sends
-CAUSE_TYPES = ("summary", "context_evict", "context_restore", "fold_undone", "context_delete", "context_scrub",
+CAUSE_TYPES = ("compaction", "context_evict", "context_restore", "fold_undone", "context_delete", "context_scrub",
                "skill_end", "replay_baseline")
 
 

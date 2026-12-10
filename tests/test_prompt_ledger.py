@@ -10,6 +10,18 @@ def store(tmp_path, monkeypatch):
     return s
 
 
+def test_a_send_after_a_fold_names_it(store):
+    from agentkern.agent_types import CompactionMessage, UserMessage
+    from agentkern.store_ledger import prompt_ledger, record_prompt
+    u = UserMessage(content="u1")
+    store.save_turns([u], "f")
+    record_prompt("f", 500, 0)
+    store.mark_out_of_context([u.id], "f")
+    store.save_compaction_summary(CompactionMessage(summary="S", id="sum1"), 1, 1, "f", level=1)
+    record_prompt("f", 200, 0)
+    assert [x["causes"] for x in prompt_ledger("f")] == [[], ["compaction"]]
+
+
 def test_a_send_after_an_eviction_names_it(store):
     from agentkern.agent_types import ToolResultMessage
     from agentkern.store_files import evict_turns, restore_evicted
