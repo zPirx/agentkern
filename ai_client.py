@@ -1246,7 +1246,7 @@ class AgentLoop:
         import logging as _lg
         _lg.info("[COMPACT] check: tokens=%d trigger=%d (soft=%d hard=%d %s) %s",
                  current_tokens, threshold, soft, _hard, _mode,
-                 "-> COMPACTING" if current_tokens > threshold
+                 "(over)" if current_tokens > threshold
                  else "(under)")
         _forced = self.options.get("force_compact_now", False) or getattr(self, "_force_compact_now", False)
         _suspended = self.options.get("compaction_suspended", False)
@@ -1257,20 +1257,27 @@ class AgentLoop:
         _floor = compute_suspend_floor(_hard, _krt)
         _over = current_tokens > threshold
         _suppressed = False
+        _decision = "compacting" if _over else "under the trigger"
         if _forced:
+            _decision = "compacting (forced)"
+            _lg.info("[COMPACT] decision: %s", _decision)
             self._force_compact_now = False
             self.compact_history()
         elif _suspended:
             if current_tokens >= _floor:
+                _decision = "compacting (suspend floor reached)"
                 _lg.info("[COMPACT] suspend floor reached (%d >= %d) -> forcing", current_tokens, _floor)
                 self.compact_history()
             else:
                 _suppressed = _over
+                _decision = "suspended" if _over else _decision
         elif _skip:
             self._skip_next_compaction = False
             self.options["skip_next_compaction"] = False
             _suppressed = _over
+            _decision = "skipped once" if _over else _decision
         elif _over and self._defer_allowed(current_tokens, _hard):
+            _decision = "deferred by the agent"
             # patch852 A4.2: agent deferred this fold; BOUNDED by
             # (hard - SERVER_MARGIN). The 831 pre-send guard still
             # overrules near the cliff. One-shot: consumed here.
@@ -1283,7 +1290,10 @@ class AgentLoop:
                 "defer_reason": getattr(self, "_defer_reason", "") or
                     (self.options or {}).get("defer_reason", "")}))
         elif _over:
+            _lg.info("[COMPACT] decision: %s", _decision)
             self.compact_history()
+        if not _decision.startswith("compacting"):
+            _lg.info("[COMPACT] decision: %s", _decision)
         # patch97: emit the authoritative context size so the UI
         # label tracks the trigger on EVERY checkpoint (incl. after a
         # file read) — not only on usage/turn_end. This is the single
