@@ -319,7 +319,12 @@ def stream_llama(model_config, system_prompt, llm_messages, tools, options):
         if isinstance(_tail.get("content"), str):
             _tail["content"] = _tail["content"] + _rule
     if think_on:
-        pass  # 384: thinking_budget_tokens removed - llama-server has no per-request budget
+        try:
+            _budget = int((options or {}).get("thinking_budget_tokens") or 0)
+        except (TypeError, ValueError):
+            _budget = 0
+        if _budget > 0:  # unset or 0: unlimited; llama-server ends thinking after this many tokens
+            payload["thinking_budget_tokens"] = _budget
 
     timeout = (options or {}).get("stream_timeout", 300)
     with requests.post(url, json=payload, stream=True, timeout=timeout) as r:

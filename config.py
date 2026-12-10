@@ -110,7 +110,7 @@ _REGISTRY: dict[str, Key] = {
     # -- agent / LLM (core reads these) --
     "llm_model":           Key("", owner="core", group="agent"),
     "stream_timeout":      Key(300, owner="core", group="agent"),
-    "think_budget_slider": Key(47, owner="core", group="agent"),
+    "thinking_budget_tokens": Key(owner="core", group="agent"),  # unset: thinking is unlimited
     "enable_thinking":     Key(True, owner="core", group="agent"),
     "agent_tool_call_limit": Key(25, owner="core", group="agent"),
     "agent_backup":        Key(True, owner="core", group="agent"),
@@ -168,6 +168,9 @@ def key_default(key: str, fallback=None):
 
 # -- retirement ---------------------------------------------------------------
 _RETIRED: set[str] = {
+    # craftwerk 2026-12-10: the thinking budget slider value (seeded 47, read by nothing since 384); the budget is
+    # thinking_budget_tokens now, which llama-server takes per request
+    "think_budget_slider",
     # 1156: the pre-rename-era font family. Registered global, seeded into every
     # user's settings.json, read by NOTHING (tree-wide grep, 1156 census).
     # A key must be DECLARED dead to die. Absence from _REGISTRY means
@@ -195,6 +198,12 @@ def _retired_in(settings: dict) -> set:
     return {k for k in settings
             if k in _RETIRED
             or (k in _REGISTRY and _REGISTRY[k].scope == "project")}
+
+
+def persisted(settings: dict, defaults: dict) -> dict:
+    """The part of settings a file keeps: every value but one equal to its registered default, so a key left at
+    its default follows a later change of that default instead of freezing the old one on disk."""
+    return {k: v for k, v in settings.items() if not (k in defaults and v == defaults[k])}
 
 
 # DERIVED - never hand-edit. Add a _REGISTRY row instead.
@@ -391,7 +400,7 @@ class GlobalConfig:
         )
 
     def save(self):
-        self._write(self.settings)
+        self._write(persisted(self.settings, GLOBAL_DEFAULTS))
 
     # dict-style access
     def get(self, key, default=None): return self.settings.get(key, default)
@@ -464,7 +473,7 @@ class ProjectConfig:
     def save(self):
         self.config_file.parent.mkdir(parents=True, exist_ok=True)
         self.config_file.write_text(
-            json.dumps(self.settings, indent=2), encoding="utf-8"
+            json.dumps(persisted(self.settings, PROJECT_DEFAULTS), indent=2), encoding="utf-8"
         )
 
     def _load_id(self) -> int:
