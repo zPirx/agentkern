@@ -142,7 +142,7 @@ def split_drop_count(session_id):
     return len(dropped), dropped
 
 
-def _assemble_active_context(session_id, include_hidden=False, max_seq=None):
+def _assemble_active_context(session_id, include_hidden=False, max_seq=None, as_of=None):
     """THE assembler. Rebuild the live conversation honoring BOTH axes:
       - skip turns with status != 'active' (user hide/drop)
       - skip turns with in_context=0 (folded into a summary) UNLESS pinned
@@ -151,11 +151,44 @@ def _assemble_active_context(session_id, include_hidden=False, max_seq=None):
     expects. Used by the controller on restart; mirrors what compact_history
     produces in memory, so live and reloaded contexts agree.
     patch343: max_seq=None resolves the active restore ceiling from the
-    spine (§0.1) so every read site truncates after a restore."""
-    if max_seq is None:
+    spine (§0.1) so every read site truncates after a restore.
+    as_of=<seq> assembles the context as it stood at that seq: only events up to it, a folded turn raw while its
+    first covering summary came later, a superseded summary live while every summary superseding it came later.
+    Evictions and hides carry no seq of their own, so they show as they are now; as_of at the newest seq equals
+    as_of=None. The time scrub of the host inspector reads this."""
+    if as_of is not None:
+        max_seq = int(as_of)
+    elif max_seq is None:
         max_seq = active_restore_ceiling(session_id)
     c = connect()
     try:
+        _sums = []
+        if as_of is not None:
+            _sums = c.execute(
+                "SELECT s.event_id, e.seq, s.covers_from_seq, s.covers_to_seq, s.supersedes_json "
+                "FROM summaries s JOIN events e ON e.id = s.event_id WHERE e.session_id = ?",
+                (session_id,)).fetchall()
+
+        def _raw_live_then(seq):
+            """A folded turn was raw at as_of when every summary covering it came after as_of."""
+            covering = [sq for _id, sq, cf_, ct_, _sup in _sums
+                        if cf_ is not None and ct_ is not None and cf_ <= seq <= ct_]
+            return bool(covering) and min(covering) > as_of
+
+        def _summary_live_then(eid, seq, cf_, ct_):
+            """A superseded summary was live at as_of when every summary superseding it came after as_of."""
+            later = []
+            for yid, ysq, ycf, yct, ysup in _sums:
+                if yid == eid or ysq <= seq:
+                    continue
+                try:
+                    named = eid in (_json.loads(ysup) if ysup else [])
+                except ValueError:
+                    named = False
+                covers = (None not in (ycf, yct, cf_, ct_)) and ycf <= cf_ and ct_ <= yct
+                if named or covers:
+                    later.append(ysq)
+            return bool(later) and min(later) > as_of
         # Source 1: raw turns from chat_turns. patch54a: summaries no longer
         # live here, so role=='compaction' rows are legacy (pre-54a sessions)
         # and are IGNORED by the main path — a fresh session has none. (Use the
@@ -184,7 +217,7 @@ def _assemble_active_context(session_id, include_hidden=False, max_seq=None):
              status, in_ctx, pinned, seq, evict_stub) in rows:
             if role == "compaction":
                 continue  # patch54a: legacy home; summaries table is canonical
-            if in_ctx == 0 and not pinned:
+            if in_ctx == 0 and not pinned and not (as_of is not None and _raw_live_then(seq)):
                 continue  # folded raw turn — its summary carries the content
             if in_ctx == 2 and not pinned:
                 # patch100: evicted — emit the short stub in place of the raw
@@ -209,13 +242,15 @@ def _assemble_active_context(session_id, include_hidden=False, max_seq=None):
             "WHERE e.session_id = ? AND e.stream = 'chat'"
             "ORDER BY e.seq ASC", (session_id,)).fetchall()
         for (sid_, body, level, cf, in_ctx, seq) in srows:
-            if in_ctx == 0:
-                continue  # folded-out summary (54b checkbox); skip
-            sort_key = (cf - 0.5) if cf is not None else float(seq)
+            if as_of is not None and seq > as_of:
+                continue  # written after the instant being assembled
             _ct = c.execute(
                 "SELECT covers_to_seq FROM summaries WHERE event_id=?",
                 (sid_,)).fetchone()
             _ctv = _ct[0] if _ct else None
+            if in_ctx == 0 and not (as_of is not None and _summary_live_then(sid_, seq, cf, _ctv)):
+                continue  # folded-out summary (54b checkbox); skip
+            sort_key = (cf - 0.5) if cf is not None else float(seq)
             _attr1024(attribution, sid_, "summary", seq)
             ordered.append((sort_key, _summary_message_from_row(
                 sid_, body, level, covers_from_seq=cf, covers_to_seq=_ctv)))
@@ -922,9 +957,9 @@ def _finalize_attr1024(messages, attribution, options=None):  # 1073
     attribution["items"] = kept
     return attribution
 
-def assemble_with_attribution(session_id, include_hidden=False, max_seq=None, options=None):  # 1073
-    """(messages, attribution): {'items': {event_id:{tokens,kind,seq}}, 'scrubbed':[seqs]}."""
-    msgs, attribution = _assemble_active_context(session_id, include_hidden, max_seq)
+def assemble_with_attribution(session_id, include_hidden=False, max_seq=None, options=None, as_of=None):  # 1073
+    """(messages, attribution): {'items': {event_id:{tokens,kind,seq}}, 'scrubbed':[seqs]}; as_of: see the assembler."""
+    msgs, attribution = _assemble_active_context(session_id, include_hidden, max_seq, as_of=as_of)
     return msgs, _finalize_attr1024(msgs, attribution, options)
 
 def load_active_context(session_id, include_hidden=False, max_seq=None):
