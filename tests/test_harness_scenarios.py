@@ -5,8 +5,7 @@ import pytest
 
 from agentkern.harness.cli import run_scenario
 
-# whale_583 expects no fold after its whale is evicted; with folds no longer crashing one fires - open finding w1-h1-g21.
-KNOWN = {"whale_583": "a fold fires after the whale is evicted (w1-h1-g21)"}
+KNOWN = {}  # a scenario expected to fail, by stem, with its reason
 SCENARIOS = [pytest.param(p, marks=pytest.mark.xfail(reason=KNOWN[p.stem], strict=True)) if p.stem in KNOWN else p
              for p in sorted((Path(__file__).resolve().parents[1] / "harness" / "scenarios").glob("*.json"))]
 
