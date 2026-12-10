@@ -3,6 +3,7 @@ from agentkern.tool_registry import registry
 import logging
 
 def install_builtin_hooks(hook_registry, ui_callback, review_callback=None):
+    hook_registry.has_confirm_ui = ui_callback is not None  # the curation gate asks the user through it
 
     # Priority 10: Screen Bash Commands
     def bash_screener(tool_name, args, context, **_):
@@ -34,14 +35,20 @@ def install_builtin_hooks(hook_registry, ui_callback, review_callback=None):
 
         # Build Message
         reason = context.get("_confirmation_reason")
-        if reason:
+        if context.get("_confirmation_message"):
+            msg = context["_confirmation_message"]
+            try:
+                msg += "\n\n" + tool.confirmation_message(args)
+            except Exception:
+                pass
+        elif reason:
             msg = f"Security Warning: {reason}\n\nCommand:\n{args.get('command')}"
         else:
             try: msg = tool.confirmation_message(args)
             except Exception: msg = f"Allow agent to run '{tool_name}'?"
 
         logging.info(f"Prompting user for confirmation: {tool_name}")
-        approved = ui_callback(msg)
+        approved = ui_callback(msg) if ui_callback else False
 
         if not approved:
             logging.info(f"User declined operation: {tool_name}")

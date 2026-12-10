@@ -159,6 +159,11 @@ class ToolRegistry:
         # decision_kind (none do in 997) - so this is behavior-preserving. When a
         # kind is set and the verdict needs authorization without a grant, pause
         # for confirmation (same confirm-pause shape delete uses today).
+        # per-call view for the gates and hooks: confirmation flags never leak into a later or parallel call;
+        # tools still get the run's shared context, which they write to on purpose
+        call_ctx = dict(context)
+        for _k in ("_force_confirmation", "_confirmation_reason", "_confirmation_message"):
+            call_ctx.pop(_k, None)
         _dkind = getattr(tool, "decision_kind", None)
         if _dkind:
             from agentkern.curation import decision_for as _df
@@ -170,7 +175,13 @@ class ToolRegistry:
                 # not the gate's generic string. suggest/human-only always pause here;
                 # confirm on a prompt-less tool pauses here too. Keeps armed-delete
                 # byte-parity (grant->autonomous->requires_confirmation).
-                if not (_verdict == "confirm"
+                _ask_ui = _verdict == "confirm" and getattr(context.get("hooks"), "has_confirm_ui", False)
+                if _ask_ui and not getattr(tool, "requires_confirmation", False):
+                    # the host can ask: confirm means the user is asked, through the one confirmation hook
+                    call_ctx["_force_confirmation"] = True
+                    call_ctx["_confirmation_message"] = (
+                        f"The curation matrix asks you to confirm '{name}' ({_dkind}).")
+                elif not (_verdict == "confirm"
                         and getattr(tool, "requires_confirmation", False)):
                     try:
                         from agentkern.store_db import connect as _c997, append_event as _ae997
@@ -230,7 +241,7 @@ class ToolRegistry:
         hooks = context.get("hooks")
         if hooks:
             from agentkern.hooks import HookEvent
-            pre_results = hooks.fire(HookEvent.PRE_TOOL_USE, tool_name=name, args=args_dict, context=context)
+            pre_results = hooks.fire(HookEvent.PRE_TOOL_USE, tool_name=name, args=args_dict, context=call_ctx)
             for r in pre_results:
                 if r.cancel:
                     return ToolResult(content=r.message or f"Tool {name} blocked by hook.", is_error=True)
