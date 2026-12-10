@@ -60,6 +60,7 @@ class AgentService:
             "tree_view": self.project,  # backwards compatibility
             "config": getattr(self.project, "config", {}),
             "session_id": session_id,
+            "chat_session_id": session_id,  # ai_client reads this key; one session, one value
             "model_config": self.model_config,
             "options": self.options,
             "hooks": self.hooks,

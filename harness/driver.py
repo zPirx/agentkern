@@ -134,7 +134,7 @@ class HarnessRun:
             _ss863.save_turns(self.seed_turns, self.session_id)
         self.loop = ai_client.AgentLoop(
             model_config=self.model_config, options=self.options,
-            context={"chat_session_id": self.session_id,
+            context={"chat_session_id": self.session_id, "session_id": self.session_id,
                      "project": self._Project(proj_root),
                      "project_root": str(proj_root),
                      "options": self.options})
