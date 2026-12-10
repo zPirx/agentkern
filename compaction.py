@@ -423,6 +423,16 @@ def keep_tail_tokens(requested, hard):
     return min(int(requested), max(1000, hard // 2))
 
 
+def compaction_trigger(hard, pct=0):
+    """The context size at which a turn compacts: pct percent of the window when 1..99 is given, else the window
+    less its reserve, at most 85% - at least 1000 tokens either way. One function for the check and any display."""
+    hard = int(hard) if hard and int(hard) > 0 else 8192
+    pct = int(pct or 0)
+    if 1 <= pct <= 99:
+        return max(1000, hard * pct // 100)
+    return max(1000, min(hard - window_derived_defaults(hard)["reserve"], int(hard * 0.85)))
+
+
 def window_derived_defaults(hard):
     """All context-scaled limits as FRACTIONS of the real window - correct on
     8k and 1M alike. No absolute floor exceeds a small window."""

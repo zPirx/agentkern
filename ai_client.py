@@ -1231,13 +1231,10 @@ class AgentLoop:
 
         # patch836: server /props is the window source of truth
         # (YAML can be stale); reserve derives from it, never fixed.
-        from agentkern.compaction import (resolve_window as _rw836,
-            window_derived_defaults as _wdd836)
+        from agentkern.compaction import resolve_window as _rw836, compaction_trigger as _ct
         _hard = _rw836(self.options, self.model_config, emit=self.emit)
         _hard = int(_hard)
-        reserve = _wdd836(_hard)["reserve"]
-        soft = min(_hard - reserve, int(_hard * 0.85))
-        soft = max(soft, 1000)  # never negative/absurd
+        soft = _ct(_hard, (self.options or {}).get("compaction_trigger_pct", 0))  # host percent, else the default
         # TEST OVERRIDE: compaction_trigger_tokens wins when set.
         _ovr = self.options.get("compaction_trigger_tokens", 0) or 0
         if _ovr and int(_ovr) > 0:
