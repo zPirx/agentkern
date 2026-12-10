@@ -1,9 +1,10 @@
 ---
 name: onboard-map
 description: Produce or refresh the Project Map section of agent_instructions.md — layout table, terminology, project conventions. Use this as phase 1 of project onboarding, or any time the project's top-level structure has changed and the map is stale.
-requires_confirmation: false
-write_authority: write
-thinking: off
+metadata:
+  requires_confirmation: "false"
+  write_authority: write
+  thinking: "off"
 ---
 
 # Onboard — Phase 1: Project Map

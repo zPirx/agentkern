@@ -1,8 +1,9 @@
 ---
 name: forensic-context-investigation
 description: Investigate a chat/agent-loop bug whose symptom appears in the UI (blank turns, repeated stubs, model "stalling", a poisoning loop, or a hidden/restored turn that reappears or vanishes wrong across reload) by reconstructing what the model ACTUALLY received, before forming any fix theory. Use when a handoff or a user report names a likely cause but the mechanism is unconfirmed, or when an earlier fix attempt failed. Strictly read-only — produces a finding, never a patch.
-requires_confirmation: false
-write_authority: read
+metadata:
+  requires_confirmation: "false"
+  write_authority: read
 ---
 # Forensic Context Investigation — reconstruct the real artifact before theorizing
 

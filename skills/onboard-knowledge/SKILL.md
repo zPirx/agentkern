@@ -1,8 +1,9 @@
 ---
 name: onboard-knowledge
 description: Produce or refresh README_*.md files in .agentkern/knowledge/ for each major subsystem identified in agent_instructions.md. Use this as phase 2 of project onboarding, or any time a subsystem has been refactored and its documentation is stale.
-requires_confirmation: false
-write_authority: write
+metadata:
+  requires_confirmation: "false"
+  write_authority: write
 ---
 
 # Onboard — Phase 2: Knowledge Base

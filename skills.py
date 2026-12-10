@@ -6,9 +6,14 @@ A skill is a markdown file with YAML-ish frontmatter:
     ---
     name: my-skill
     description: When to use this skill, in one or two sentences.
-    requires_confirmation: false
-    write_authority: read | write | shell
+    metadata:
+      requires_confirmation: "false"
+      write_authority: read | write | shell
+      thinking: on | off
     ---
+
+The top-level keys are those of the Agent Skills format (name, description, license, compatibility, metadata,
+allowed-tools); the engine's own keys ride metadata as strings, and the top-level form older files carry still reads.
     # My Skill
     Body text the agent reads on demand.
 
@@ -67,11 +72,19 @@ def _parse_frontmatter(text: str) -> tuple[dict, str]:
         return {}, text
 
     meta = {}
+    block = None  # the map an indented line belongs to: metadata of the Agent Skills format
     for raw in lines[1:end_idx]:
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
         if ":" not in line:
+            continue
+        if raw[:1] not in (" ", "\t"):
+            block = None
+        elif block is not None:
+            k, _, v = line.partition(":")
+            v = v.strip()
+            block[k.strip()] = v[1:-1] if len(v) >= 2 and v[0] == v[-1] and v[0] in ('"', "'") else v
             continue
         key, _, val = line.partition(":")
         key = key.strip()
@@ -79,6 +92,9 @@ def _parse_frontmatter(text: str) -> tuple[dict, str]:
         # Strip surrounding quotes if present
         if len(val) >= 2 and val[0] == val[-1] and val[0] in ('"', "'"):
             val = val[1:-1]
+        if not val and key == "metadata":
+            block = meta[key] = {}
+            continue
         # Coerce common booleans
         if val.lower() in ("true", "yes"):
             meta[key] = True
@@ -88,7 +104,14 @@ def _parse_frontmatter(text: str) -> tuple[dict, str]:
             meta[key] = val
 
     body = "".join(lines[end_idx + 1:])
+    for k, v in (meta.get("metadata") or {}).items():  # the engine's keys under metadata, top level winning
+        if k in ENGINE_KEYS and k not in meta:
+            meta[k] = {"true": True, "yes": True, "false": False, "no": False}.get(v.lower(), v)
     return meta, body
+
+
+ENGINE_KEYS = ("requires_confirmation", "write_authority", "thinking", "authored_by")
+SPEC_KEYS = ("name", "description", "license", "compatibility", "metadata", "allowed-tools")
 
 
 def _load_skill_file(skill_file: Path, source: str, base_for_relpath: Path) -> Skill | None:
@@ -136,7 +159,7 @@ def _load_skill_file(skill_file: Path, source: str, base_for_relpath: Path) -> S
     # skill panel surfaces with an inspect/repair action. Hard fails (no
     # description, unreadable) already returned None above.
     _warn = []
-    _known = {"name", "description", "requires_confirmation", "write_authority", "thinking", "authored_by"}
+    _known = set(SPEC_KEYS) | set(ENGINE_KEYS)
     for _k in meta.keys():
         if _k not in _known:
             _warn.append(f"unknown frontmatter key: {_k!r}")
@@ -195,10 +218,12 @@ def install_pending_skill(project_root, name: str) -> Path:
         _sf = dst / "SKILL.md"
         _txt = _sf.read_text(encoding="utf-8")
         if "authored_by:" not in _txt:
-            if _txt.startswith("---"):
-                _txt = _txt.replace("---", "---\nauthored_by: agent", 1)
+            if re.search(r"(?m)^metadata:\s*$", _txt):
+                _txt = re.sub(r"(?m)^metadata:\s*$", "metadata:\n  authored_by: agent", _txt, count=1)
+            elif _txt.startswith("---"):
+                _txt = _txt.replace("---", "---\nmetadata:\n  authored_by: agent", 1)
             else:
-                _txt = "---\nauthored_by: agent\n---\n" + _txt
+                _txt = "---\nmetadata:\n  authored_by: agent\n---\n" + _txt
             _sf.write_text(_txt, encoding="utf-8")
     except Exception as e:
         print(f"install_pending_skill: authored_by stamp failed: {e}")

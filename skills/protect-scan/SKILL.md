@@ -1,9 +1,10 @@
 ---
 name: protect-scan
 description: Scan the project tree for secret-bearing files (.env, keys, credentials, token files) and protect them via the deny-list BEFORE they can ever enter context. Use on onboarding, after a hard reset, or when the user asks to audit the project for secrets.
-requires_confirmation: false
-write_authority: read
-thinking: on
+metadata:
+  requires_confirmation: "false"
+  write_authority: read
+  thinking: "on"
 ---
 # Protect scan
 

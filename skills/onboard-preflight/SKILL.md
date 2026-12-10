@@ -1,9 +1,10 @@
 ---
 name: onboard-preflight
 description: Analyze the codebase to verify it contains recognizable source files or manifests before beginning full onboarding. Use this as Phase 0 to ensure the project isn't empty.
-requires_confirmation: false
-write_authority: read
-thinking: off
+metadata:
+  requires_confirmation: "false"
+  write_authority: read
+  thinking: "off"
 ---
 
 # Onboard — Phase 0: Pre-Flight Analysis

@@ -1,9 +1,10 @@
 ---
 name: onboard-presets
 description: Propose context presets (saved file selections in .agentkern/context/) grouping related files by subsystem. Use this as phase 3 of project onboarding, or any time the codebase has grown and the existing presets miss new files.
-requires_confirmation: true
-write_authority: write
-thinking: off
+metadata:
+  requires_confirmation: "true"
+  write_authority: write
+  thinking: "off"
 ---
 
 # Onboard — Phase 3: Context Presets

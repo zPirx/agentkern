@@ -1,8 +1,9 @@
 ---
 name: update-knowledge-base
 description: When the user asks to document a subsystem, capture findings from an investigation, or add or update a README_*.md or RESEARCH_*.md file in .agentkern/knowledge/. Also use this when you have just completed substantial research and want to propose recording it.
-requires_confirmation: false
-write_authority: write
+metadata:
+  requires_confirmation: "false"
+  write_authority: write
 ---
 
 # Update Knowledge Base

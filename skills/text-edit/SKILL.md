@@ -1,9 +1,10 @@
 ---
 name: text-edit
 description: Translate, rewrite, reword, or reformat a SPECIFIC paragraph, section, or fragment of an existing text/markdown file. Use for localized prose edits; NOT for code logic and NOT for whole-document rewrites.
-requires_confirmation: false
-write_authority: write
-thinking: off
+metadata:
+  requires_confirmation: "false"
+  write_authority: write
+  thinking: "off"
 ---
 # Text edit — surgical fragment rewrite
 
