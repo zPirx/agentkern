@@ -2,8 +2,10 @@
 import json
 
 
-def test_unset_survives_a_reload(tmp_path):
+def test_unset_survives_a_reload(tmp_path, monkeypatch):
+    from agentkern import config
     from agentkern.config import AppConfig
+    monkeypatch.setitem(config._HOST_PATHS, "config_dir", str(tmp_path / "global"))
     cfg = AppConfig(tmp_path)
     cfg.settings["max_read_tokens"] = 30000
     cfg.save()
