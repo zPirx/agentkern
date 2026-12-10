@@ -188,6 +188,13 @@ CREATE TABLE IF NOT EXISTS skill_spans(
     relative_path   TEXT
 );
 
+CREATE TABLE IF NOT EXISTS prompt_ledger(
+    event_id    TEXT PRIMARY KEY,   -- a session prompt_processed event
+    total       INTEGER NOT NULL,   -- prompt tokens the server took for one send
+    cache       INTEGER NOT NULL,   -- of those, reused from its KV cache
+    processed   INTEGER NOT NULL    -- total - cache: processed again
+);
+
 CREATE TABLE IF NOT EXISTS discipline(
     event_id TEXT PRIMARY KEY,
     rule TEXT NOT NULL,

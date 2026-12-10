@@ -229,6 +229,8 @@ def evict_turns(turn_ids, session_id, stub=None, finding_event_id=None,
                 "WHERE event_id=? AND COALESCE(in_context,1)=1",
                 (_stub, tid))
             n += cur.rowcount
+        if n:
+            append_event(c, "session", "context_evict", session_id)  # the prompt ledger names it as a cause
         c.commit()
         invalidate_loaded_files_memo(session_id)  # patch540: mutator owns coherence
         return n
@@ -279,6 +281,8 @@ def restore_evicted(turn_ids, session_id):
                 "UPDATE chat_turns SET in_context=1, evict_stub=NULL "
                 "WHERE event_id=? AND COALESCE(in_context,1)=2", (tid,))
             n += cur.rowcount
+        if n:
+            append_event(c, "session", "context_restore", session_id)  # the prompt ledger names it as a cause
         c.commit()
         invalidate_loaded_files_memo(session_id)  # patch540
         return n

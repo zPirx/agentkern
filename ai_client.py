@@ -1172,6 +1172,13 @@ class AgentLoop:
                 _pp1029 = getattr(self, "_last_pp1029", None)
                 self._last_pp1029 = None
                 if _pp1029:
+                    try:  # the prompt ledger keeps every send, cached or not
+                        from agentkern.store_ledger import record_prompt
+                        _sid_l = getattr(self, "chat_session_id", None) or (
+                            (self.context or {}).get("chat_session_id")) or "qt_session"
+                        record_prompt(_sid_l, _pp1029.get("total"), _pp1029.get("cache"))
+                    except Exception:
+                        pass  # a ledger write never fails a turn
                     _v1029 = pp_verdict(_pp1029.get("total"), _pp1029.get("cache"))
                     if _v1029 and _v1029["verdict"] != "cached":
                         self.emit(AgentEvent(type="pp_report", data=_v1029))
