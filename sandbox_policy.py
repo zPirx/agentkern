@@ -26,6 +26,8 @@ POLICY_BEARING_FILES = (
 )
 POLICY_BEARING_NAMES = ("SKILL.md",)     # any skill body, anywhere
 
+# jail_roots in agent.json: unset -> these folders only; [] -> the whole project; a list -> those folders.
+# Policy-bearing files and paths outside the project stay refused in every case.
 DEFAULT_JAIL_ROOTS = ("test_agent", ".agentkern")
 
 # Mutating-command heuristics for execute_bash. Blunt by design (v1).

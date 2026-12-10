@@ -210,7 +210,9 @@ class ToolRegistry:
         if _opts.get("sandbox_jail") and name in self.WRITE_TOOLS:
             from agentkern import sandbox_policy as _sp
             _root = context.get("project_root") or _opts.get("project_root") or "."
-            _jr = _opts.get("jail_roots") or _sp.DEFAULT_JAIL_ROOTS
+            _jr = _opts.get("jail_roots")
+            if _jr is None:  # unset: the sandbox folders; [] is an explicit choice of the whole project
+                _jr = _sp.DEFAULT_JAIL_ROOTS
             _d = None
             if name == "execute_bash":
                 _d = _sp.check_bash(str((args_dict or {}).get("command", "")), _root)

@@ -27,7 +27,7 @@ class AgentService:
                 import logging as _lg
                 _lg.exception("agent.json jail_roots read failed")
                 _jr = None
-            self.options["jail_roots"] = _jr   # None = whole project writable
+            self.options["jail_roots"] = _jr   # None = DEFAULT_JAIL_ROOTS only; [] = the whole project
         self.hooks = hook_registry or HookRegistry()
         self.confirm_ui_callback = confirm_ui_callback
         self.review_ui_callback = review_ui_callback
