@@ -234,7 +234,7 @@ def restore_to_sha(sha: str):
     spine level (the caller appends a restore event); here we only move git.
     Stash-first so live untracked/uncommitted edits are recoverable, never
     clobbered. Best-effort; returns a status dict, never raises."""
-    out = {"ok": False, "stashed": False, "sha": sha, "error": None}
+    out = {"ok": False, "stashed": False, "stash": None, "sha": sha, "error": None}
     try:
         root = _project_root()
         if not is_git_repo(root):
@@ -244,6 +244,9 @@ def restore_to_sha(sha: str):
             st = _git(["stash", "push", "-u", "-m",
                        f"agentkern pre-restore {sha}"], root)
             out["stashed"] = st.returncode == 0
+            if out["stashed"]:
+                ref = _git(["rev-parse", "stash@{0}"], root)
+                out["stash"] = ref.stdout.strip() if ref.returncode == 0 else None
         # 1125: content-restore, never detach - HEAD stays on the branch;
         # continued work commits normally (a detached restore orphaned a
         # commit + let a stash eat live fixes, 2026-07-12).
@@ -264,6 +267,28 @@ def restore_to_sha(sha: str):
         return out
     except Exception as e:
         out["error"] = str(e); return out
+
+
+def _pop_restore_stash(stash_sha: str):
+    """Pop the stash restore_to_sha made, found by its sha; a pop git refuses keeps the stash. Never raises."""
+    out = {"ok": False, "error": None}
+    try:
+        root = _project_root()
+        listing = _git(["stash", "list", "--format=%H %gd"], root)
+        ref = next((ln.split()[1] for ln in listing.stdout.splitlines()
+                    if ln.split() and ln.split()[0] == stash_sha), None)
+        if ref is None:
+            out["error"] = "no stash " + str(stash_sha); return out
+        pop = _git(["stash", "pop", "-q", ref], root)
+        if pop.returncode != 0:
+            out["error"] = (pop.stderr.strip() or "stash pop failed") + " - the stash is kept"; return out
+        out["ok"] = True
+        return out
+    except Exception as e:
+        out["error"] = str(e); return out
+
+
+pop_restore_stash = _pop_restore_stash  # the name a host calls
 
 
 # --- patch346: HEAD sha for snapshot create ---
