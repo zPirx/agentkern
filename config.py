@@ -85,14 +85,6 @@ _REGISTRY: dict[str, Key] = {
     "table_font_size":     Key(10, group="font"),
     "font_unlinked":       Key([], group="font"),   # roles the global +/- skips
 
-    # -- element size floors: px (host). 0 = no floor, the font decides.
-    #    Rendered as min-height; final size = max(this, font + padding).
-    "button_size":         Key(0, group="element"),
-    "tab_size":            Key(0, group="element"),
-    "header_size":         Key(0, group="element"),
-    "tree_row_size":       Key(0, group="element"),
-    "scrollbar_size":      Key(9, group="element"),
-
     # -- panel open-state (host) --
     "debug_panel_open":    Key(False, group="panel"),
     "ui_options_open":     Key(True, group="panel"),
@@ -209,6 +201,26 @@ def _retired_in(settings: dict) -> set:
 GLOBAL_KEYS = _view("global", False)
 GLOBAL_DEFAULTS: dict[str, Any] = _view("global", True)
 PROJECT_DEFAULTS: dict[str, Any] = _view("project", True)
+
+
+def register_host_keys(keys):
+    """Let the host declare its own settings keys, {name: Key(...)}, before any AppConfig is built: a global key
+    is kept in the user's global settings and seeded with its default, like an engine key. Redeclaring a key with
+    the same Key is a no-op; a different Key for a declared name raises ValueError, so a host never redefines an
+    engine key. The derived views are updated in place, so every reader sees the new keys."""
+    for name, key in dict(keys).items():
+        if not isinstance(key, Key):
+            raise TypeError(f"{name}: expected a Key, got {type(key).__name__}")
+        cur = _REGISTRY.get(name)
+        if cur is not None:
+            if cur != key:
+                raise ValueError(f"{name} is declared already as {cur}")
+            continue
+        _REGISTRY[name] = key
+        if key.scope == "global":
+            GLOBAL_KEYS.add(name)
+        if key.default is not _NODEF:
+            (GLOBAL_DEFAULTS if key.scope == "global" else PROJECT_DEFAULTS)[name] = key.default
 
 
 # ---- RoutedDict -------------------------------------------------------------
