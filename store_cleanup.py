@@ -51,9 +51,10 @@ def _delete_eligible(c, event_id, session_id):
         return False, "referenced by an fs_commit.chat_seq"
     # 3. snapshots.chat_until_seq
     try:
-        sn = c.execute(
-            "SELECT 1 FROM snapshots WHERE chat_until_seq>=? LIMIT 1",
-            (seq,)).fetchone()
+        sn = c.execute(  # a snapshot restores its own session only, so only a snapshot of this session spans the turn
+            "SELECT 1 FROM snapshots s JOIN events e ON e.id = s.event_id "
+            "WHERE e.session_id = ? AND s.chat_until_seq >= ? LIMIT 1",
+            (session_id, seq)).fetchone()
         if sn:
             return False, "spanned by a snapshot.chat_until_seq"
     except Exception:
