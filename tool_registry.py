@@ -2317,6 +2317,7 @@ class EvictContextTool(Tool):
     )
     args_schema = EvictContextArgs
     execution_mode = "sequential"  # mutates context state; must not race.
+    decision_kind = "evict"  # K6-gated (default autonomous)
 
     def execute(self, args, context):
         import logging

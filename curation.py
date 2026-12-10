@@ -9,7 +9,7 @@ DEFAULTS = {
 
     "save_finding": "autonomous",
     "distill":      "autonomous",
-    "evict":        "confirm",
+    "evict":        "autonomous",  # reversible: the bytes become a stub and stay recoverable (craftwerk w1-h1-d22f)
     "supersede":    "confirm",
     "delete":       "human-only",
 }
