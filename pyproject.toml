@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agentkern"
-version = "0.1.10"
+version = "0.1.11"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{name = "zPirx", email = "zpirx.dev@proton.me"}]
