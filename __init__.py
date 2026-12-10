@@ -34,4 +34,4 @@ __all__ = [
     "config", "skills", "scanner", "secret_scan",
 ]
 
-__version__ = "0.1.16"
+__version__ = "0.1.17"
