@@ -386,6 +386,12 @@ def pp_verdict(total, cache):
             "ratio": round(ratio, 3), "verdict": verdict}
 
 
+def _postfold_total(messages, options):
+    """The context tokens after a fold, counting thinking only where the send rules keep it."""
+    from agentkern.compaction import estimate_tokens
+    return sum(estimate_tokens(m, options) for m in messages)
+
+
 def compact_messages(messages, model_config, options, session_id, emit=None,
                      on_messages_replaced=None, keep_recent_tokens=None):
     from agentkern.compaction import (
@@ -546,7 +552,7 @@ def compact_messages(messages, model_config, options, session_id, emit=None,
 
     _new_total = None
     try:
-        _new_total = sum(estimate_tokens(m) for m in new_messages)
+        _new_total = _postfold_total(new_messages, options)
         _emit(AgentEvent(type="message_update",
                          data={"type": "usage", "tokens": _new_total}))
     except Exception:
