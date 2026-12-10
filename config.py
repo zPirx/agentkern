@@ -552,6 +552,14 @@ class AppConfig:
         self.project_cfg.save()
         self.export_id = self.project_cfg.export_id
 
+    def unset(self, key: str):
+        """Remove a key from the merged view and from both sub-configs, so its default or derived value reads
+        again, and save. A dict pop on settings alone would come back from the sub-config at the next save."""
+        dict.pop(self.settings, key, None)
+        self.global_cfg.settings.pop(key, None)
+        self.project_cfg.settings.pop(key, None)
+        self.save()
+
     # ── export_id passthrough ─────────────────────────────────────────────────
 
     def _load_id(self):
