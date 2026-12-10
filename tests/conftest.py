@@ -10,3 +10,8 @@ if "agentkern" not in sys.modules:
     module = importlib.util.module_from_spec(spec)
     sys.modules["agentkern"] = module
     spec.loader.exec_module(module)
+
+# Every test runs on a throwaway engine root unless it sets its own, so none opens a store under the cwd.
+import os
+import tempfile
+os.environ["AGENTKERN_PROJECT_ROOT"] = tempfile.mkdtemp(prefix="agentkern-tests-")
