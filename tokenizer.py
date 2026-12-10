@@ -140,6 +140,9 @@ class TokenCounter:
                 return cache
             except Exception:
                 pass
+        # an offline host keeps the calibrated estimate rather than reach the network
+        if os.environ.get("AGENTKERN_OFFLINE"):
+            return None
         # 4. last resort: one-time best-effort HF fetch
         src = _HF_SOURCES.get(self.adapter_id)
         if src:
