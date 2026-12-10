@@ -417,6 +417,12 @@ def resolve_window(options, model_config=None, emit=None):
     return _yaml or 8192
 
 
+def keep_tail_tokens(requested, hard):
+    """The raw tail a fold keeps: the requested tokens, at most half the window, so a fold always has turns to take."""
+    hard = int(hard) if hard and int(hard) > 0 else 8192
+    return min(int(requested), max(1000, hard // 2))
+
+
 def window_derived_defaults(hard):
     """All context-scaled limits as FRACTIONS of the real window - correct on
     8k and 1M alike. No absolute floor exceeds a small window."""
