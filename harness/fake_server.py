@@ -16,6 +16,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 # The opening of compaction.summarize_with_llm's prompt; a request carrying it is a fold, not a chat turn.
 SUMMARY_PROMPT = "Summarize the following conversation history."
+# The opening of compaction's pre-fold question; the engine expects one line, KEEP-FROM: <index> or KEEP-FROM: NONE.
+KEEP_FROM_PROMPT = "These conversation turns are about to be folded into a summary"
 MODEL_ID = "fake-llama"
 
 
@@ -42,6 +44,8 @@ class FakeLlamaServer:
         self.summary_body = summary_body
         self.requests = []  # (method, path, body) in arrival order
         self.summaries = 0
+        self.keep_from_reply = "KEEP-FROM: NONE"
+        self.keep_from_asks = 0
         self._lock = threading.Lock()
         self._httpd = None
         self._thread = None
@@ -146,6 +150,10 @@ class FakeLlamaServer:
             with self._lock:
                 self.summaries += 1
             return [("text", "TITLE: " + self.summary_title + "\n" + self.summary_body)]
+        if isinstance(last, str) and last.startswith(KEEP_FROM_PROMPT):
+            with self._lock:
+                self.keep_from_asks += 1
+            return [("text", self.keep_from_reply)]
         with self._lock:
             return self.turns.pop(0) if self.turns else [("text", "[fake server: no turns left]")]
 
