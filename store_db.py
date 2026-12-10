@@ -25,8 +25,6 @@ DB_FILENAME = "session_store.db"
 
 
 def _project_root() -> Path:
-    # Legacy RLDECK_PROJECT_ROOT fallback retained for old launchers; drop once
-    # all setters use AGENTKERN_PROJECT_ROOT.
     root = os.environ.get("AGENTKERN_PROJECT_ROOT") or "."
     return Path(root).resolve()
 
@@ -36,8 +34,8 @@ def db_path() -> Path:
     _ovr = os.environ.get("AGENTKERN_DB_PATH")
     if _ovr:
         return Path(_ovr).resolve()
-    from agentkern.config import dc_dir as _dc665
-    return _dc665(_project_root()) / DB_FILENAME
+    from agentkern.config import project_data_dir
+    return project_data_dir(_project_root()) / DB_FILENAME
 
 
 def _now() -> str:

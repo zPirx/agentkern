@@ -301,8 +301,8 @@ def host_paths(project_root="."):
     root = Path(project_root)
     context = _HOST_PATHS["context_dir"]
     excludes = _HOST_PATHS["excludes_dir"]
-    context_dir = root / context if context is not None else dc_dir(root) / "context"
-    excludes_dir = root / excludes if excludes is not None else dc_dir(root)
+    context_dir = root / context if context is not None else project_data_dir(root) / "context"
+    excludes_dir = root / excludes if excludes is not None else project_data_dir(root)
     return context_dir, excludes_dir / "excludes.txt"
 
 

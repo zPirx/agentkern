@@ -676,8 +676,8 @@ class ProtectPathsTool(Tool):
             return ToolResult(content="protect_paths: a reason is required.", is_error=True)
         root = Path(context.get("project_root")
                     or (context.get("options", {}) or {}).get("project_root") or ".")
-        from agentkern.config import dc_dir as _dc665
-        ig = _dc665(root) / "ignore"
+        from agentkern.config import project_data_dir
+        ig = project_data_dir(root) / "ignore"
         ig.parent.mkdir(parents=True, exist_ok=True)
         existing = ig.read_text().splitlines() if ig.exists() else []
         if any(l.split("#")[0].strip() == pat for l in existing):

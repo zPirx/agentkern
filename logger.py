@@ -24,8 +24,8 @@ def setup_logging():
     import os
     project_root = os.environ.get("AGENTKERN_PROJECT_ROOT", "")
     if project_root:
-        from agentkern.config import dc_dir as _dc665
-        log_dir = _dc665(project_root) / "logs"
+        from agentkern.config import project_data_dir
+        log_dir = project_data_dir(project_root) / "logs"
     else:
         log_dir = __import__("agentkern.config", fromlist=["user_dir"]).user_dir() / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)

@@ -4,8 +4,8 @@ import logging
 
 def load_project_hooks(project_root: Path, registry):
     """Load .agentkern/hooks/*.py files."""
-    from agentkern.config import dc_dir as _dc665
-    hooks_dir = _dc665(project_root) / "hooks"
+    from agentkern.config import project_data_dir
+    hooks_dir = project_data_dir(project_root) / "hooks"
     if not hooks_dir.exists():
         return
 

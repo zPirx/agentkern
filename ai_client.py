@@ -99,8 +99,8 @@ def _build_system(options=None, project_root: Path = None, itemize=False):
     # re-reads core.md per turn) so a rename propagates next turn. Placeholder if
     # core.md has {agent_name}, else append — no coupling to core.md's contents.
     if project_root is not None:
-        from agentkern.config import resolve_agent_name
-        _agent_name = resolve_agent_name(__import__("agentkern.config", fromlist=["dc_dir"]).dc_dir(project_root))
+        from agentkern.config import project_data_dir, resolve_agent_name
+        _agent_name = resolve_agent_name(project_data_dir(project_root))
         if "{agent_name}" in base:
             base = base.replace("{agent_name}", _agent_name)
         elif _agent_name and _agent_name != "Agent":
@@ -108,8 +108,8 @@ def _build_system(options=None, project_root: Path = None, itemize=False):
 
     # 2. Append Project-Specific Instructions
     if project_root is not None:
-        from agentkern.config import resolve_instructions_path
-        proj_inst = resolve_instructions_path(__import__("agentkern.config", fromlist=["dc_dir"]).dc_dir(project_root))
+        from agentkern.config import project_data_dir, resolve_instructions_path
+        proj_inst = resolve_instructions_path(project_data_dir(project_root))
         if proj_inst.exists():
             base += "\n\n## Project Specific Instructions\n" + proj_inst.read_text(encoding="utf-8")
 
@@ -118,7 +118,8 @@ def _build_system(options=None, project_root: Path = None, itemize=False):
     mode_rule = ""
 
     if project_root is not None:
-        proj_mode = __import__("agentkern.config", fromlist=["dc_dir"]).dc_dir(project_root) / "prompts" / f"{mode}.md"
+        from agentkern.config import project_data_dir
+        proj_mode = project_data_dir(project_root) / "prompts" / f"{mode}.md"
         if proj_mode.exists():
             mode_rule = "\n\n" + proj_mode.read_text(encoding="utf-8")
 
@@ -196,11 +197,11 @@ def _build_system(options=None, project_root: Path = None, itemize=False):
     _mode_path = None
     try:
         if project_root is not None:
-            from agentkern.config import resolve_instructions_path
-            _pi = resolve_instructions_path(__import__("agentkern.config", fromlist=["dc_dir"]).dc_dir(project_root))
+            from agentkern.config import project_data_dir, resolve_instructions_path
+            _pi = resolve_instructions_path(project_data_dir(project_root))
             if _pi.exists():
                 _proj_inst_path = str(_pi)
-            _pm = __import__("agentkern.config", fromlist=["dc_dir"]).dc_dir(project_root) / "prompts" / f"{mode}.md"
+            _pm = project_data_dir(project_root) / "prompts" / f"{mode}.md"
             if _pm.exists():
                 _mode_path = str(_pm)
         if _mode_path is None:

@@ -103,8 +103,8 @@ def _debug_dir() -> Optional[Path]:
     if root is None:
         return None
     try:
-        from agentkern.config import dc_dir as _dc665
-        d = _dc665(root) / "logs" / "debug"
+        from agentkern.config import project_data_dir
+        d = project_data_dir(root) / "logs" / "debug"
         d.mkdir(parents=True, exist_ok=True)
         return d
     except Exception:
