@@ -9,11 +9,12 @@ DEFAULT_EXCLUDES = [
     '*.bak_*', '*.backup_*'
 ]
 
-def get_excludes():
-    """Load the project's exclude patterns from the host folder, or .agentkern/excludes.txt."""
+def get_excludes(project_root=None):
+    """Load the exclude patterns of project_root - the engine root when None - from its host folder or .agentkern."""
     import os
     from pathlib import Path
-    project_root = os.environ.get("AGENTKERN_PROJECT_ROOT", ".")
+    if project_root is None:
+        project_root = os.environ.get("AGENTKERN_PROJECT_ROOT", ".")
     from agentkern.config import host_paths
     ex_file = host_paths(project_root)[1]
     if not ex_file.exists():
@@ -36,16 +37,22 @@ def is_excluded(path: Path, root_path: Path, excludes: list) -> bool:
         if rel.startswith(ex) or ("/" + ex + "/") in ("/" + rel + "/"): return True
     return False
 
+def is_virtualenv(path: Path) -> bool:
+    """True for a Python virtualenv, whatever its name: every one carries pyvenv.cfg at its top."""
+    return (path / "pyvenv.cfg").is_file()
+
+
 def scan_files(apply_excludes=True, progress_cb=None, root=None):
     # patch302: explicit root (thread-safe; no cwd dependency / os.chdir).
     root = Path(root).resolve() if root is not None else Path(".").resolve()
-    excludes = get_excludes() if apply_excludes else []
+    excludes = get_excludes(root) if apply_excludes else []
     file_list = []
 
     for dirpath, dirnames, filenames in os.walk(root):
         curr_dir = Path(dirpath)
         if apply_excludes:
-            dirnames[:] = [d for d in dirnames if not is_excluded(curr_dir / d, root, excludes)]
+            dirnames[:] = [d for d in dirnames if not is_excluded(curr_dir / d, root, excludes)
+                           and not is_virtualenv(curr_dir / d)]
         for f in filenames:
             p = curr_dir / f
             if apply_excludes and is_excluded(p, root, excludes): continue
