@@ -542,6 +542,7 @@ class DeleteTurnsTool(Tool):
     args_schema = DeleteTurnsArgs
     execution_mode = "sequential"
     requires_confirmation = True
+    decision_kind = "delete"  # K6-gated (default human-only; allow_agent_delete relaxes it, then the prompt asks)
 
     def confirmation_message(self, args):
         seqs = args.get("seqs") if isinstance(args, dict) else getattr(args, "seqs", [])
@@ -1198,6 +1199,7 @@ class SaveFindingTool(Tool):
                    "detail; tags = subsystem names. Use after analyzing a file, "
                    "before evicting the read.")
     args_schema = SaveFindingArgs
+    decision_kind = "save_finding"  # K6-gated (s8.2 default: autonomous)
     def execute(self, args: "SaveFindingArgs", context: dict) -> ToolResult:
         from agentkern.store_files import save_finding as _sf
         if not args.title or not args.title.strip():
