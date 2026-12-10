@@ -649,6 +649,44 @@ def supersede_summaries(event_ids, session_id):
     finally:
         c.close()
 
+def undo_fold(session_id, from_seq, to_seq):
+    """Undo one fold: the standing summary covering exactly [from_seq, to_seq] leaves the context, the summaries it
+    superseded return, and its folded raw turns come back unless a returned summary still covers them; an evicted
+    turn stays evicted. Overlay flags only - every row stays - and a fold_undone event marks the moment.
+    Returns {'summary': event_id, 'turns': n, 'summaries': n}, or {} when no standing summary has that range."""
+    c = connect()
+    try:
+        row = c.execute(
+            "SELECT s.event_id, s.supersedes_json FROM summaries s JOIN events e ON e.id = s.event_id "
+            "WHERE e.session_id = ? AND COALESCE(s.in_context, 1) = 1 "
+            "AND s.covers_from_seq = ? AND s.covers_to_seq = ? ORDER BY e.seq DESC LIMIT 1",
+            (session_id, from_seq, to_seq)).fetchone()
+        if not row:
+            return {}
+        eid, sup = row
+        c.execute("UPDATE summaries SET in_context=0 WHERE event_id=?", (eid,))
+        try:
+            back = list(_json.loads(sup)) if sup else []
+        except ValueError:
+            back = []
+        n_sum = sum(c.execute("UPDATE summaries SET in_context=1 WHERE event_id=?", (x,)).rowcount for x in back)
+        standing = c.execute(
+            "SELECT s.covers_from_seq, s.covers_to_seq FROM summaries s JOIN events e ON e.id = s.event_id "
+            "WHERE e.session_id = ? AND COALESCE(s.in_context, 1) = 1", (session_id,)).fetchall()
+        folded = c.execute(
+            "SELECT t.event_id, e.seq FROM chat_turns t JOIN events e ON e.id = t.event_id "
+            "WHERE e.session_id = ? AND COALESCE(t.in_context, 1) = 0 AND e.seq BETWEEN ? AND ?",
+            (session_id, from_seq, to_seq)).fetchall()
+        live = [tid for tid, sq in folded
+                if not any(cf is not None and ct is not None and cf <= sq <= ct for cf, ct in standing)]
+        for tid in live:
+            c.execute("UPDATE chat_turns SET in_context=1 WHERE event_id=?", (tid,))
+        append_event(c, "session", "fold_undone", session_id)
+        c.commit()
+        return {"summary": eid, "turns": len(live), "summaries": n_sum}
+    finally:
+        c.close()
+
 
 # --- patch947: B5 distill-span (L2 absorber; supersede into digest) ---
 DISTILL_PROMPT = (
