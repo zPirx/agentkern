@@ -1,4 +1,4 @@
-"""Every engine module reaches the project data folder by project_data_dir; dc_dir stays only as config's alias."""
+"""Every engine module reaches the project data folder by project_data_dir; no module names dc_dir."""
 import ast
 from pathlib import Path
 
@@ -17,8 +17,3 @@ def test_no_module_but_config_names_dc_dir_as_a_function():
             if isinstance(node, ast.Attribute) and node.attr == "dc_dir" and isinstance(node.value, ast.Call):
                 offenders.append(path.name)
     assert offenders == []
-
-
-def test_config_keeps_the_alias_for_hosts():
-    from agentkern import config
-    assert config.dc_dir is config.project_data_dir

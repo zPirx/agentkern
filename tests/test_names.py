@@ -1,14 +1,14 @@
 """agentkern keeps its data under its own names: .agentkern in a project, its platform config folder per user."""
 from pathlib import Path
 
-from agentkern.config import dc_dir, user_dir
+from agentkern.config import project_data_dir, user_dir
 
 ROOT = Path(__file__).resolve().parents[1]
 OLD = (".craft" + "werk", "CRAFT" + "WERK_", "Dev Cen" + "ter")
 
 
 def test_a_project_keeps_its_data_in_agentkern(tmp_path):
-    assert dc_dir(tmp_path) == tmp_path / ".agentkern"
+    assert project_data_dir(tmp_path) == tmp_path / ".agentkern"
 
 
 def test_the_user_folder_is_named_agentkern():

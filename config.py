@@ -244,10 +244,6 @@ def project_data_dir(project_root=".") -> "Path":
     return _P(project_root) / ".agentkern"
 
 
-# The name hosts on agentkern 0.1.3 and earlier call; it resolves the same folder.
-dc_dir = project_data_dir
-
-
 # A host keeps the paths it names here where it chooses; None keeps the agentkern default.
 _HOST_PATHS = {"context_dir": None, "excludes_dir": None, "settings_file": None,
                "config_dir": None, "scripts_dir": None}
