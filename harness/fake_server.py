@@ -46,6 +46,7 @@ class FakeLlamaServer:
         self.summaries = 0
         self.keep_from_reply = "KEEP-FROM: NONE"
         self.keep_from_asks = 0
+        self.summary_thinking = []  # the enable_thinking switch of each summary request, in order
         self._lock = threading.Lock()
         self._httpd = None
         self._thread = None
@@ -149,7 +150,9 @@ class FakeLlamaServer:
         if isinstance(last, str) and last.startswith(SUMMARY_PROMPT):
             with self._lock:
                 self.summaries += 1
-            return [("text", "TITLE: " + self.summary_title + "\n" + self.summary_body)]
+                self.summary_thinking.append(bool(((body.get("chat_template_kwargs") or {}).get("enable_thinking"))))
+            reply = [("text", "TITLE: " + self.summary_title + "\n" + self.summary_body)]
+            return ([("thinking", "weighing the turns")] if self.summary_thinking[-1] else []) + reply
         if isinstance(last, str) and last.startswith(KEEP_FROM_PROMPT):
             with self._lock:
                 self.keep_from_asks += 1

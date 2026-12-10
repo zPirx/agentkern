@@ -655,7 +655,7 @@ def reindex_distillates(session_id="qt_session"):
     return added
 
 
-def distill_span(event_ids, model_config, session_id, on_delta=None, on_pp=None):
+def distill_span(event_ids, model_config, session_id, on_delta=None, on_pp=None, thinking=False):
     """955: distill-from-raw. For each selected summary, load its RAW folded
     turns (load_folded_range) and distill THOSE into one distillate entry
     (documents kind='distillate'; entries coexist, nothing superseded except
@@ -698,7 +698,7 @@ def distill_span(event_ids, model_config, session_id, on_delta=None, on_pp=None)
         text = text[:_budget] + "\n[...segment truncated to distill budget...]"
     from agentkern.compaction import summarize_with_llm
     body = summarize_with_llm(model_config, DISTILL_PROMPT + text,
-                              on_delta=on_delta, on_pp=on_pp)
+                              on_delta=on_delta, on_pp=on_pp, thinking=thinking)
     if not body or body.startswith("Error during summarization:"):
         result["error"] = body or "empty distillate"
         return result

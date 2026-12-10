@@ -242,7 +242,7 @@ def split_summary_title(body):
     return "", body or ""
 
 
-def summarize_with_llm(model_config, text: str, on_delta=None, on_pp=None) -> str:
+def summarize_with_llm(model_config, text: str, on_delta=None, on_pp=None, thinking=False) -> str:
     """Background LLM call to summarize the cut messages. When `on_delta` is
     given, streams and fires on_delta(chunk) per token; otherwise synchronous."""
     import requests, json as _json
@@ -259,7 +259,7 @@ def summarize_with_llm(model_config, text: str, on_delta=None, on_pp=None) -> st
         payload = {
             "messages": [{"role": "user", "content": prompt}],
             "temperature": 0.0, "stream": False,
-            "chat_template_kwargs": {"enable_thinking": False},
+            "chat_template_kwargs": {"enable_thinking": bool(thinking)},
         }
         try:
             r = requests.post(url, json=payload, timeout=120)
@@ -272,7 +272,7 @@ def summarize_with_llm(model_config, text: str, on_delta=None, on_pp=None) -> st
     payload = {
         "messages": [{"role": "user", "content": prompt}],
         "temperature": 0.0, "stream": True,
-        "chat_template_kwargs": {"enable_thinking": False},
+        "chat_template_kwargs": {"enable_thinking": bool(thinking)},
         "return_progress": True,  # 941: gauge during compaction prefill
     }
     acc = []
