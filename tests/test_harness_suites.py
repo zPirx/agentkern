@@ -7,8 +7,7 @@ import pytest
 from agentkern.harness.eval import runner
 from agentkern.harness.eval.record import config_hash, validate_record
 
-# active_consult reaches its defer check only since the fold keyword fix; the defer is not honoured in band - w1-h1-g21.
-KNOWN = {"active_consult": "an in-band defer_compaction is not honoured (w1-h1-g21)"}
+KNOWN = {}  # a suite expected to fail, by name, with its reason
 SCENARIOS = [pytest.param(n, marks=pytest.mark.xfail(reason=KNOWN[n], strict=True)) if n in KNOWN else n
              for n in sorted(p.stem for p in (Path(__file__).resolve().parents[1] / "harness" / "scenarios").glob("*.py")
                              if p.name != "__init__.py")]

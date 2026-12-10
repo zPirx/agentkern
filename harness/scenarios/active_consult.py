@@ -10,7 +10,7 @@ from agentkern.agent_types import UserMessage, AssistantMessage
 
 
 def run(live=False):
-    HARD = 12000                       # seed over soft trigger, under ceiling
+    HARD = 16000                       # seed plus system cost under the defer ceiling HARD - SERVER_MARGIN
     ceiling = HARD - SERVER_MARGIN     # defer allowed BELOW this (in band)
     seed = []
     for i in range(20):
