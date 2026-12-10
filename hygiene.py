@@ -26,14 +26,15 @@ class ContextHygiene:
         self.options = options or {}
         self.emit = emit  # callable(AgentEvent) or None
 
-    def _report(self, action, count, detail="", tcids=None):
+    def _report(self, action, count, detail="", tcids=None, tokens=0):
+        """Emit one hygiene_report: the action, how many results it evicted, their tool-call ids and their tokens."""
         if not (self.emit and count):
             return
         try:
             from agentkern.agent_types import AgentEvent
             self.emit(AgentEvent(type="hygiene_report", data={
                 "action": action, "count": count, "detail": detail,
-                "evicted_tcids": list(tcids or [])}))
+                "evicted_tcids": list(tcids or []), "tokens": int(tokens or 0)}))
         except Exception:
             pass
 
@@ -91,17 +92,19 @@ class ContextHygiene:
                     return 0
             _cap = self._cap_tokens()
             names = self._tool_names(messages)
-            cids = []
+            cids, toks = [], 0
             for m in messages:
                 cid = getattr(m, "tool_call_id", None)
                 if not cid or names.get(cid) in EPHEMERAL_TOOLS:
                     continue
-                if count_text(str(getattr(m, "content", "") or "")) > _cap:
+                _t = count_text(str(getattr(m, "content", "") or ""))
+                if _t > _cap:
                     cids.append(cid)
+                    toks += _t
             if not cids:
                 return 0
             n = self._evict(cids, "[auto-evicted: oversized result - restore_evicted to reload, or grep a span]")
-            self._report("size_cap", n, f"{len(cids)} candidates")
+            self._report("size_cap", n, f"{len(cids)} candidates", tcids=cids, tokens=toks)
             return n
         except Exception as _e:
             import logging as _lg
@@ -123,7 +126,7 @@ class ContextHygiene:
             from agentkern.session_store import context_manifest
             from agentkern.store_files import evict_turns
             _capS = self._cap_tokens()
-            eids = []
+            eids, toks = [], 0
             for r in context_manifest(self.session_id):
                 if not r.get("in_assembler"):
                     continue
@@ -136,6 +139,7 @@ class ContextHygiene:
                 eid = r.get("event_id")
                 if eid:
                     eids.append(eid)
+                    toks += int(r.get("full_tokens") or r.get("tokens") or 0)
             if not eids:
                 return 0
             _rows = context_manifest(self.session_id)
@@ -143,7 +147,7 @@ class ContextHygiene:
                    if x.get("event_id") in set(eids) and x.get("tool_call_id")]
             n = evict_turns(eids, self.session_id,
                             stub="[auto-evicted: oversized result - restore_evicted to reload, or grep a span]")
-            self._report("size_cap_store", n, f"{len(eids)} candidates", tcids=_tc)
+            self._report("size_cap_store", n, f"{len(eids)} candidates", tcids=_tc, tokens=toks)
             return n
         except Exception as _e:
             import logging as _lg
@@ -162,7 +166,10 @@ class ContextHygiene:
             if not cids:
                 return 0
             n = self._evict(cids, "[auto-collapsed: transient introspection result]")
-            self._report("ephemeral_sweep", n)
+            from agentkern.tokenizer import count_text
+            toks = sum(count_text(str(getattr(m, "content", "") or "")) for m in messages
+                       if getattr(m, "tool_call_id", None) in set(cids))
+            self._report("ephemeral_sweep", n, tcids=cids, tokens=toks)
             return n
         except Exception as _e:
             import logging as _lg
