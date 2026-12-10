@@ -1757,7 +1757,7 @@ class ExecuteBashTool(Tool):
     Architecture:
         - agentkern runs on the host machine (never inside Docker).
         - This tool spins up a temporary container per-call.
-        - The rldeck project root is mounted at /workspace (read-write).
+        - The project root is mounted at /workspace (read-write).
         - The container is destroyed immediately after the command exits.
         - stdout + stderr are captured and returned to the agent.
 
@@ -1786,7 +1786,7 @@ class ExecuteBashTool(Tool):
     name = "execute_bash"
     description = (
         "Run a bash command inside a secure Docker sandbox that has the full "
-        "rldeck project mounted at /workspace. Use this to run Python scripts, "
+        "project mounted at /workspace. Use this to run Python scripts, "
         "execute tests, check dependencies, or validate code the agent just wrote. "
         "stdout and stderr are returned. The container is destroyed after each call. "
         "Tip: for long training runs, write output to a file and read it afterward."
@@ -1925,103 +1925,6 @@ class ExecuteBashTool(Tool):
 
 
 # =========================================================================
-# PROJECT PRESET TOOLS (rldeck YAML presets)
-# =========================================================================
-
-class ReadProjectPresetsArgs(BaseModel):
-    folder: str = Field(
-        "",
-        description=(
-            "Optional subfolder inside presets/ to limit the scan. "
-            "E.g. 'snake' to scan presets/snake/ only. "
-            "Leave empty to scan all presets/ subfolders."
-        )
-    )
-    include_content: bool = Field(
-        False,
-        description=(
-            "If True, returns the full YAML content of each preset file. "
-            "If False (default), returns only the file list and names. "
-            "Use False first to browse, True only when you need the details."
-        )
-    )
-
-@registry.register
-class ReadProjectPresetsTool(Tool):
-    """
-    Scans the rldeck project's own preset YAML files (presets/ directory).
-    These are the run configuration presets — not the context-preset file-selection
-    presets. They define training hyperparameters, agent configs, game setups etc.
-
-    Use this when the user asks about:
-    - Available training configurations
-    - DQN / Rainbow / PPO / MARL preset parameters
-    - What run configs exist for a specific game or agent
-    - Base presets and inheritance chains (_base_preset)
-    """
-    name = "read_project_presets"
-    description = (
-        "Scan the rldeck project presets/ directory for YAML run configuration "
-        "files. Returns file paths and names. Set include_content=True to also "
-        "return the YAML content of each file. Use this to browse training configs, "
-        "agent hyperparameters, and game setups — NOT for context-preset file-selection "
-        "presets (use list_context() for those)."
-    )
-    args_schema = ReadProjectPresetsArgs
-    execution_mode = "sequential"
-
-    def execute(self, args: ReadProjectPresetsArgs, context: dict[str, Any]) -> ToolResult:
-        import yaml as _yaml
-
-        base = Path("presets")
-        if args.folder:
-            base = base / args.folder
-
-        if not base.exists():
-            return ToolResult(
-                content=f"Directory not found: {base}. "
-                        f"Available: {[d.name for d in Path('presets').iterdir() if d.is_dir()] if Path('presets').exists() else 'presets/ not found'}",
-                is_error=True
-            )
-
-        yaml_files = sorted(base.rglob("*.yaml")) + sorted(base.rglob("*.yml"))
-
-        if not yaml_files:
-            return ToolResult(content=f"No YAML files found in {base}.")
-
-        results = []
-        errors  = []
-
-        for f in yaml_files:
-            rel = str(f.relative_to(Path(".")))
-            if args.include_content:
-                try:
-                    content = f.read_text(encoding="utf-8")
-                    # Truncate very large presets
-                    if len(content) > 3000:
-                        content = content[:3000] + "\n... (truncated)"
-                    results.append(f"### {rel}\n```yaml\n{content}\n```")
-                except Exception as e:
-                    errors.append(f"{rel}: {e}")
-            else:
-                try:
-                    data = _yaml.safe_load(f.read_text(encoding="utf-8")) or {}
-                    name = data.get("name") or data.get("run_name") or f.stem
-                    base_preset = data.get("_base_preset", "")
-                    base_str = f" (inherits: {base_preset})" if base_preset else ""
-                    results.append(f"  {rel}  —  {name}{base_str}")
-                except Exception:
-                    results.append(f"  {rel}")
-
-        header = f"Found {len(yaml_files)} preset files in {base}/:\n"
-        body   = "\n".join(results)
-        if errors:
-            body += "\n\nErrors:\n" + "\n".join(errors)
-
-        return ToolResult(content=header + body)
-
-
-# =========================================================================
 # DIRECTORY LISTING (added by hotfix48)
 # =========================================================================
 
@@ -2116,7 +2019,7 @@ class ListDirectoryTool(Tool):
         if not target.is_dir():
             return ToolResult(content=f"Not a directory: {raw_path!r}", is_error=True)
 
-        # get_excludes() reads RLDECK_PROJECT_ROOT env var. Make sure it's
+        # get_excludes() reads AGENTKERN_PROJECT_ROOT. Make sure it's
         # set correctly for this call so the right excludes.txt is read.
         import os as _os
         _saved_env = _os.environ.get("AGENTKERN_PROJECT_ROOT")
@@ -2344,7 +2247,7 @@ class CleanupDuplicatesTool(Tool):
     """Evict every turn flagged is_duplicate_of an earlier identical turn. The
     earlier canonical copy stays in context; only the redundant later copies are
     evicted (reversible overlay, one gate). Pinned + already-evicted/folded turns
-    are skipped. Ported from rldeck (RLDECK_LEARNINGS s5)."""
+    are skipped."""
     name = "cleanup_duplicates"
     description = (
         "Evict every turn that is an EXACT duplicate of an earlier turn "
