@@ -355,6 +355,39 @@ def set_pending_task_status(conn, event_id, status):
                  (status, event_id))
 
 
+# --- pending_diffs primitives: a proposed edit the user deferred, kept across restarts ---
+DIFF_STATUSES = ("deferred", "applied", "discarded")
+
+
+def add_pending_diff(conn, file_path, original, proposed, tool, session_id=None):
+    """Append spine event + pending_diffs row, status deferred (same transaction; caller commits) -> event id."""
+    eid, _seq = append_event(conn, "session", "pending_diff", session_id)
+    conn.execute(
+        "INSERT INTO pending_diffs(event_id, file_path, original, proposed, tool, status) VALUES (?,?,?,?,?,?)",
+        (eid, str(file_path), original, proposed, tool, "deferred"))
+    return eid
+
+
+def set_pending_diff_status(conn, event_id, status):
+    """Close a deferred diff as applied or discarded; refuses any other status."""
+    if status not in DIFF_STATUSES:
+        raise ValueError("pending diff status must be one of %s, not %r" % (DIFF_STATUSES, status))
+    conn.execute("UPDATE pending_diffs SET status=? WHERE event_id=?", (status, event_id))
+
+
+def list_pending_diffs(conn, status="deferred"):
+    """Rows as dicts in seq order; status None lists every row."""
+    q = ("SELECT d.event_id, d.file_path, d.original, d.proposed, d.tool, d.status, e.seq, e.session_id "
+         "FROM pending_diffs d JOIN events e ON e.id = d.event_id")
+    args = []
+    if status is not None:
+        q += " WHERE d.status=?"
+        args.append(status)
+    q += " ORDER BY e.seq"
+    keys = ("event_id", "file_path", "original", "proposed", "tool", "status", "seq", "session_id")
+    return [dict(zip(keys, r)) for r in conn.execute(q, args)]
+
+
 # --- patch456: pending_tasks read primitive (F10) ---
 def list_pending_tasks(conn, kind=None, status="pending"):
     """Rows as dicts, seq order. kind/status None = no filter."""

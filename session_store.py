@@ -174,6 +174,39 @@ def set_thinking_states_bulk(states):  # 1073c: ONE connection for N updates
         c.close()
 
 
+def defer_diff(file_path, original, proposed, tool, session_id=None):
+    """Store a proposed edit the user deferred -> its event id; it stays listed until applied or discarded."""
+    from agentkern.store_db import add_pending_diff
+    c = connect()
+    try:
+        eid = add_pending_diff(c, file_path, original, proposed, tool, session_id)
+        c.commit()
+        return eid
+    finally:
+        c.close()
+
+
+def deferred_diffs():
+    """Every diff still deferred, oldest first, as dicts."""
+    from agentkern.store_db import list_pending_diffs
+    c = connect()
+    try:
+        return list_pending_diffs(c)
+    finally:
+        c.close()
+
+
+def resolve_deferred_diff(event_id, status):
+    """Close a deferred diff as applied or discarded."""
+    from agentkern.store_db import set_pending_diff_status
+    c = connect()
+    try:
+        set_pending_diff_status(c, event_id, status)
+        c.commit()
+    finally:
+        c.close()
+
+
 def set_thinking_state(event_id, state):  # 1072
     """Persist per-turn thinking drop/keep: state None=default, 0=dropped, 1=kept.
     UPDATE-in-place on a UI-preference column (not spine content - CoT bytes
