@@ -141,7 +141,7 @@ _REGISTRY: dict[str, Key] = {
     # 1156: routing CODIFIED, not changed - this seeded GLOBAL_DEFAULTS while
     # routing project, so it was written to both files. ROADMAP s8.3 owes the
     # value decision (drop the seed vs keep the dial); this only names its home.
-    "max_read_tokens":     Key(20000, scope="project", owner="core"),
+    "max_read_tokens":     Key(scope="project", owner="core"),  # a dial only: unset reads half the window
 }
 
 
@@ -450,6 +450,12 @@ class ProjectConfig:
                 for k, v in saved.items():
                     if k not in GLOBAL_KEYS:
                         settings[k] = v
+                # craftwerk r-084: up to 0.1.18 every project was seeded max_read_tokens 20000, which hid the
+                # window-derived cap; clear that seed once, so a value set later - even 20000 - stays a dial
+                if not settings.get("max_read_tokens_seed_cleared"):
+                    if settings.get("max_read_tokens") == 20000:
+                        settings.pop("max_read_tokens")
+                    settings["max_read_tokens_seed_cleared"] = True
             except Exception as e:
                 logging.warning("ProjectConfig: could not read %s: %s",
                                 self.config_file, e)

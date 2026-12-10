@@ -433,6 +433,16 @@ def compaction_trigger(hard, pct=0):
     return max(1000, min(hard - window_derived_defaults(hard)["reserve"], int(hard * 0.85)))
 
 
+def read_token_cap(settings, hard):
+    """Tokens one file read may bring into context: the user's max_read_tokens dial when set, else half the
+    window (window_derived_defaults). One rule for the engine and its hosts."""
+    try:
+        dial = int((settings or {}).get("max_read_tokens") or 0)
+    except (TypeError, ValueError):
+        dial = 0
+    return dial if dial > 0 else window_derived_defaults(hard)["max_read_tokens"]
+
+
 def window_derived_defaults(hard):
     """All context-scaled limits as FRACTIONS of the real window - correct on
     8k and 1M alike. No absolute floor exceeds a small window."""

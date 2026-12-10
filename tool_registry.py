@@ -955,11 +955,9 @@ class ReadFileTool(Tool):
         from agentkern.file_tools import read_file
         app_config = context.get("config", {})
 
-        from agentkern.compaction import (resolve_window as _rw911,
-            window_derived_defaults as _wdd911)
-        _def911 = _wdd911(_rw911(context.get("options", {}) or {},
-            context.get("model_config", {}) or {}))["max_read_tokens"]
-        _rt = app_config.get("max_read_tokens", _def911)  # 911: resolver default, no baked constant
+        from agentkern.compaction import resolve_window as _rw911, read_token_cap as _rtc
+        _rt = _rtc(app_config, _rw911(context.get("options", {}) or {},
+                                       context.get("model_config", {}) or {}))  # the dial, else half the window
         base_limit = int(_rt * 4)  # tokens -> chars at the byte-slice boundary
         is_research = context.get("options", {}).get("research_mode", False)
         max_chars = base_limit * 3 if is_research else base_limit
