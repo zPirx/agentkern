@@ -275,6 +275,12 @@ def convert_to_llm(messages: list[AgentMessage], options=None, thinking_state_ou
         })
     return result
 
+def _delta_of(chunk):
+    """The delta of a stream chunk, or {} for the usage chunk llama.cpp sends with an empty choices list."""
+    choices = chunk.get("choices") or [{}]
+    return choices[0].get("delta", {}) or {}
+
+
 def stream_llama(model_config, system_prompt, llm_messages, tools, options):
     """Yields normalized StreamDelta tuples from the OpenAI-compatible endpoint."""
     url = f"http://{model_config['host']}:{model_config['port']}/v1/chat/completions"
@@ -325,7 +331,7 @@ def stream_llama(model_config, system_prompt, llm_messages, tools, options):
             if data_str == "[DONE]": break
             try:
                 chunk = json.loads(data_str)
-                delta = chunk["choices"][0].get("delta", {})
+                delta = _delta_of(chunk)
                 usage = chunk.get("usage")
                 pp = chunk.get("prompt_progress")
                 if pp:
