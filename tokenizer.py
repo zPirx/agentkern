@@ -229,7 +229,9 @@ class TokenCounter:
         token counts rather than len//4 of each part."""
         role = getattr(m, "role", "")
         if role == "user":
-            return self.count_text(str(getattr(m, "content", "")))
+            from agentkern.agent_types import IMAGE_TOKENS_EACH
+            _n = len(getattr(m, "images", None) or [])
+            return self.count_text(str(getattr(m, "content", ""))) + IMAGE_TOKENS_EACH * _n
         if role == "assistant":
             t = self.count_text(getattr(m, "content", "") or "")
             think = getattr(m, "thinking", None) if include_thinking else None  # 1067

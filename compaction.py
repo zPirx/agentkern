@@ -2,7 +2,7 @@
 import json
 from typing import List, Tuple
 from agentkern.agent_types import (
-    AgentMessage, UserMessage, AssistantMessage, ToolResultMessage, CompactionMessage
+    AgentMessage, UserMessage, AssistantMessage, ToolResultMessage, CompactionMessage, IMAGE_TOKENS_EACH
 )
 
 def extract_file_ops(messages: list[AgentMessage]) -> tuple[list[str], list[str]]:
@@ -23,7 +23,7 @@ def _heuristic_tokens(m: AgentMessage) -> int:
     """Original len//4 fallback, kept verbatim so estimate_tokens can
     degrade to it if the token counter is unavailable."""
     if isinstance(m, UserMessage):
-        return len(str(m.content)) // 4
+        return len(str(m.content)) // 4 + IMAGE_TOKENS_EACH * len(m.images)
     elif isinstance(m, AssistantMessage):
         t = len(m.content or "") // 4
         for tc in m.tool_calls:
@@ -213,7 +213,8 @@ def serialize_conversation(messages: list[AgentMessage]) -> str:
     lines = []
     for m in messages:
         if isinstance(m, UserMessage):
-            lines.append(f"[User]: {m.content}")
+            _img = "".join(" [image: %s]" % r.get("name", "?") for r in m.images)
+            lines.append(f"[User]: {m.content}{_img}")
         elif isinstance(m, AssistantMessage):
             if m.thinking:
                 lines.append(f"[Assistant thinking]: {m.thinking[:100]}... (truncated)")

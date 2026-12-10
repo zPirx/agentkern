@@ -54,7 +54,9 @@ class AgentService:
         if self.loop:
             self.loop.subscribe(callback)
 
-    def run(self, prompt: str, session_id: str, messages: list, on_messages_replaced: Callable) -> None:
+    def run(self, prompt: str, session_id: str, messages: list, on_messages_replaced: Callable,
+            images=None) -> None:
+        """One user turn; images is a list of agent_types.image_ref dicts sent with the prompt."""
         ctx = {
             "project": self.project,
             "tree_view": self.project,  # backwards compatibility
@@ -89,7 +91,7 @@ class AgentService:
         for sub in self.subscribers:
             self.loop.subscribe(sub)
 
-        self.loop.run(prompt)
+        self.loop.run(prompt, images=images)
 
     def request_stop(self):
         if self.loop:

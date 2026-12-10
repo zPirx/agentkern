@@ -1,6 +1,20 @@
+import hashlib
+import mimetypes
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Literal, Union, List, Optional
 from uuid import uuid4
+
+# A token estimate for one image until the server reports the turn: a Qwen3-VL projector spends about one token per
+# 32x32 pixels, so 1024 covers roughly a 1000x1000 image.
+IMAGE_TOKENS_EACH = 1024
+
+
+def image_ref(path) -> dict:
+    """The reference a user turn keeps for one image file: path, name, mime and sha256 - never its bytes."""
+    p = Path(path)
+    mime = mimetypes.guess_type(p.name)[0] or "application/octet-stream"
+    return {"path": str(p), "name": p.name, "mime": mime, "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
 
 @dataclass
 class ToolCall:
@@ -15,6 +29,7 @@ class UserMessage:
     role: Literal["user"] = "user"
     content: str = ""
     id: str = field(default_factory=lambda: str(uuid4()))
+    images: list = field(default_factory=list)  # image_ref dicts; sent as image parts, stored in the turn's details
 
 @dataclass
 class AssistantMessage:

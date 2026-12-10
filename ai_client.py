@@ -222,6 +222,22 @@ def _build_system(options=None, project_root: Path = None, itemize=False):
         return segs
     return "".join(t for _, t, _ in segs)
 
+def image_parts(m) -> list:
+    """The content parts of a user turn carrying images: its text, then one data-URI image part per image, read at
+    send time; an image whose file is gone becomes a text note, so the turn still sends."""
+    import base64
+    parts = [{"type": "text", "text": m.content or ""}]
+    for ref in m.images:
+        try:
+            data = base64.b64encode(Path(ref["path"]).read_bytes()).decode("ascii")
+        except (OSError, KeyError):
+            parts.append({"type": "text", "text": "[image missing: %s]" % ref.get("name", "?")})
+            continue
+        url = "data:%s;base64,%s" % (ref.get("mime", "image/png"), data)
+        parts.append({"type": "image_url", "image_url": {"url": url}})
+    return parts
+
+
 def convert_to_llm(messages: list[AgentMessage], options=None, thinking_state_out=None) -> list[dict]:
     """Strips internal app state (and tool 'details') into raw LLM-compatible dictionaries.
     thinking_state_out (1064): optional dict, filled {msg.id: bool} for thinking-carrying
@@ -229,7 +245,7 @@ def convert_to_llm(messages: list[AgentMessage], options=None, thinking_state_ou
     result = []
     for m in messages:
         if isinstance(m, UserMessage):
-            result.append({"role": "user", "content": m.content})
+            result.append({"role": "user", "content": image_parts(m) if m.images else m.content})
         elif isinstance(m, AssistantMessage):
             msg_dict = {"role": "assistant", "content": m.content or ""}
             # 1043: strip-thinking-from-history - prior CoT never re-sent
@@ -318,6 +334,8 @@ def stream_llama(model_config, system_prompt, llm_messages, tools, options):
                  "reasoning traces. Direct answers only.")
         if isinstance(_tail.get("content"), str):
             _tail["content"] = _tail["content"] + _rule
+        elif isinstance(_tail.get("content"), list):  # a turn with images: the rule rides as one more text part
+            _tail["content"] = _tail["content"] + [{"type": "text", "text": _rule}]
     if think_on:
         try:
             _budget = int((options or {}).get("thinking_budget_tokens") or 0)
@@ -938,7 +956,7 @@ class AgentLoop:
                              f"~{trimmed_tok} tok omitted from this result. "
                              f"Read the file directly for the full contents.]")
 
-    def run(self, prompt: str):
+    def run(self, prompt: str, images=None):
         _cancel = self._fire_prompt_hook(prompt)
         if _cancel is not None:
             self.emit(AgentEvent(type="agent_error", data={"error": _cancel}))
@@ -946,7 +964,7 @@ class AgentLoop:
 
         self.is_running = True
         try:
-            self.messages.append(UserMessage(content=prompt))
+            self.messages.append(UserMessage(content=prompt, images=list(images or [])))
             system_prompt = self._prepare_turn_frame()
             self.emit(AgentEvent(type="agent_start"))
             limit = self.options.get("tool_call_limit", 25)

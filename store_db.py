@@ -432,7 +432,11 @@ def _message_from_row(turn_id, role, content, thinking, tcj, details):
         CompactionMessage, ToolCall,
     )
     if role == "user":
-        return UserMessage(content=content or "", id=turn_id)
+        try:
+            _imgs = (_json.loads(details) or {}).get("images", []) if details else []
+        except (ValueError, AttributeError):
+            _imgs = []
+        return UserMessage(content=content or "", id=turn_id, images=_imgs)
     if role == "assistant":
         calls = []
         for d in _json.loads(tcj or "[]"):

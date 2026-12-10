@@ -96,7 +96,8 @@ def _row_from_message(msg):
     so the row stays uniform."""
     role = getattr(msg, "role", "")
     if role == "user":
-        return (role, getattr(msg, "content", ""), None, None, None)
+        _imgs = getattr(msg, "images", None) or []
+        return (role, getattr(msg, "content", ""), None, None, _json.dumps({"images": _imgs}) if _imgs else None)
     if role == "assistant":
         return (role, getattr(msg, "content", "") or "",
                 getattr(msg, "thinking", None),
