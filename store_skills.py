@@ -16,6 +16,7 @@ def drop_skill_spans(event_ids, session_id):
     aff_all = []
     for eid in event_ids:
         try:
+            from agentkern.session_store import set_turn_status_range  # lazy: session_store imports store_skills
             n, aff = set_turn_status_range(eid, "dropped", session_id)
             total += n
             aff_all.extend(aff or [])

@@ -15,6 +15,7 @@ def drop_turns(event_id, session_id):
     set_turn_status_range — reuses its whole-turn + skill-outward-snap grouping
     so a drop is byte-identical to the B1 hide. Recoverable (restore = set
     status back to 'active'). Returns (rowcount, affected_event_ids)."""
+    from agentkern.session_store import set_turn_status_range  # lazy: session_store imports store_cleanup
     return set_turn_status_range(event_id, "dropped", session_id)
 
 
@@ -98,6 +99,7 @@ def delete_turns(event_id, session_id):
             (session_id, lo)).fetchone()
         hi = nxt[0] if (nxt and nxt[0] is not None) else None
         try:
+            from agentkern.store_skills import skill_spans
             for sp in skill_spans(session_id):
                 f_ = sp.get("from_seq"); t_ = sp.get("to_seq")
                 if f_ is None:

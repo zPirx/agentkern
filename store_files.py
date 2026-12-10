@@ -2,6 +2,8 @@
 eviction overlay (in_context=2 + stub), the knowledge-finding store with
 its fs-SHA staleness gate, and the indexed loaded-files lookup (patch282).
 Extracted from session_store.py (patch326). One-way dep on the spine."""
+from pathlib import Path
+
 from agentkern.store_db import connect, next_seq, _now, append_event, _has_fts5
 
 
@@ -74,6 +76,7 @@ def stage_or_load_file(path, content, session_id, load=True, notify=True):
     # stage = fold the pair OUT of context (the note, if any, stays live).
     if not load:
         try:
+            from agentkern.session_store import mark_out_of_context  # lazy: session_store imports store_files
             mark_out_of_context([asst.id, res.id], session_id)
         except Exception as _e:
             try:  # patch490: surface where the human LOOKS (s4)

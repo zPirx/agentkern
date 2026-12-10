@@ -298,6 +298,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
             "SELECT t.event_id, t.tool_calls_json, e.session_id "
             "FROM chat_turns t JOIN events e ON e.id = t.event_id "
             "WHERE t.role='tool_result'").fetchall()
+        from agentkern.session_store import _derive_path_for_result  # lazy: session_store imports store_db
         for (eid, payload, sid) in trows:
             try:
                 tcid = (_j282.loads(payload or "{}") or {}).get("tool_call_id")
