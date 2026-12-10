@@ -146,7 +146,7 @@ class HarnessRun:
             self.loop.messages = list(_ss866.load_turns(self.session_id))
         return self
 
-    def run(self, prompt: str):
+    def run(self, prompt: str, images=None):
         # HOST DUTY: persist turns as they land (the Qt host's 516 debounce
         # twin) - the 582/583 evict legs resolve tool_call_ids via the STORE.
         from agentkern import session_store as _ss
@@ -158,7 +158,7 @@ class HarnessRun:
                 except Exception as e:
                     print(f"[harness] persist failed: {e}")  # loud, s4
         self.loop.subscribe(_persist)
-        self.loop.run(prompt)
+        self.loop.run(prompt, images=images)
         _ss.save_turns(self.loop.messages, self.session_id)  # final flush
         try:  # patch806: seq range for the fingerprint, read while tmp store lives
             from agentkern import store_db as _sdb806

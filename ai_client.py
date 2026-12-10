@@ -222,6 +222,15 @@ def _build_system(options=None, project_root: Path = None, itemize=False):
         return segs
     return "".join(t for _, t, _ in segs)
 
+def append_text(msg: dict, text: str):
+    """Append text to a request message whose content is a string or, for a turn with images, a list of parts."""
+    content = msg.get("content")
+    if isinstance(content, list):
+        msg["content"] = content + [{"type": "text", "text": text}]
+    else:
+        msg["content"] = (content or "") + text
+
+
 def image_parts(m) -> list:
     """The content parts of a user turn carrying images: its text, then one data-URI image part per image, read at
     send time; an image whose file is gone becomes a text note, so the turn still sends."""
@@ -996,7 +1005,7 @@ class AgentLoop:
                 if _cl799:
                     for _m799 in reversed(llm_messages):
                         if _m799.get("role") == "user":
-                            _m799["content"] = (_m799.get("content") or "") + _cl799
+                            append_text(_m799, _cl799)
                             break
                 tool_schemas = registry.get_schemas(exclude=set((self.context.get("options", {}) or {}).get("exclude_tools") or []))
 
@@ -1235,7 +1244,7 @@ class AgentLoop:
                     if _cl799:
                         for _m799 in reversed(llm_messages):
                             if _m799.get("role") == "user":
-                                _m799["content"] = (_m799.get("content") or "") + _cl799
+                                append_text(_m799, _cl799)
                                 break
                     stream_retries += 1
                 else:
