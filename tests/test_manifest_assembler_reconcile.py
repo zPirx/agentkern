@@ -2,9 +2,6 @@
 must equal the chat counter (estimate_tokens over load_active_context), delta 0.
 Runs both REAL algorithms against the live DB; no Qt. The regression was the
 manifest ignoring the restore ceiling the assembler enforces."""
-import sys
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from agentkern.session_store import context_manifest, load_active_context
 from agentkern.compaction import estimate_tokens as est

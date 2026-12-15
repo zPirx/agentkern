@@ -3,7 +3,7 @@ from pathlib import Path
 
 from agentkern.config import project_data_dir, user_dir
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[1] / "src" / "agentkern"
 OLD = (".craft" + "werk", "CRAFT" + "WERK_", "Dev Cen" + "ter")
 
 

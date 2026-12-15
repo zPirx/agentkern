@@ -8,8 +8,9 @@ from agentkern.harness.eval import runner
 from agentkern.harness.eval.record import config_hash, validate_record
 
 KNOWN = {}  # a suite expected to fail, by name, with its reason
+SCENARIO_DIR = Path(__file__).resolve().parents[1] / "src" / "agentkern" / "harness" / "scenarios"
 SCENARIOS = [pytest.param(n, marks=pytest.mark.xfail(reason=KNOWN[n], strict=True)) if n in KNOWN else n
-             for n in sorted(p.stem for p in (Path(__file__).resolve().parents[1] / "harness" / "scenarios").glob("*.py")
+             for n in sorted(p.stem for p in SCENARIO_DIR.glob("*.py")
                              if p.name != "__init__.py")]
 ARMS = [(m.__name__.rsplit(".", 1)[1], arm) for m in runner.discover() for arm in m.SUITE_META["arm_flags"]]
 

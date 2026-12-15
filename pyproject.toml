@@ -34,7 +34,7 @@ Homepage = "https://github.com/zPirx/agentkern"
 Issues = "https://github.com/zPirx/agentkern/issues"
 
 [tool.setuptools]
-# flat layout: the repository root is the package agentkern
+# src layout: the package agentkern lives in src/agentkern
 packages = [
     "agentkern",
     "agentkern.contract",
@@ -47,7 +47,10 @@ packages = [
     "agentkern.prompts",
     "agentkern.skills",
 ]
-package-dir = {"agentkern" = "."}
+package-dir = {"" = "src"}
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
 
 [tool.setuptools.package-data]
 "agentkern.prompts" = ["*.md"]

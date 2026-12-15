@@ -1,10 +1,7 @@
 """patch362: regression — after unload nulls service, _refresh_token_counter
 must source the FOLDED chat_history, never the stale pre-fold service.messages.
 Pure source-selection test; no Qt, no real store (the bug was attribute choice)."""
-import sys
 import types
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 
 def _source_msgs(ctrl):

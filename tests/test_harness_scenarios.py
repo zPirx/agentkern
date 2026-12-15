@@ -6,8 +6,9 @@ import pytest
 from agentkern.harness.cli import run_scenario
 
 KNOWN = {}  # a scenario expected to fail, by stem, with its reason
+SCENARIO_DIR = Path(__file__).resolve().parents[1] / "src" / "agentkern" / "harness" / "scenarios"
 SCENARIOS = [pytest.param(p, marks=pytest.mark.xfail(reason=KNOWN[p.stem], strict=True)) if p.stem in KNOWN else p
-             for p in sorted((Path(__file__).resolve().parents[1] / "harness" / "scenarios").glob("*.json"))]
+             for p in sorted(SCENARIO_DIR.glob("*.json"))]
 
 
 def test_the_scenario_set_is_found():
