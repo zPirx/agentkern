@@ -51,7 +51,7 @@ def main(argv=None) -> int:
                 for ki in range(a.k):
                     try:
                         rec = m.run(arm=arm, k_index=ki, model=a.model, config_hash=ch)
-                    except Exception as e:  # 1036b: a broken suite = a RED row, not a dead batch
+                    except Exception:  # 1036b: a broken suite = a RED row, not a dead batch
                         import traceback
                         from agentkern.harness.eval.record import make_record
                         rec = make_record(

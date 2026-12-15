@@ -12,7 +12,6 @@ DEFAULT_EXCLUDES = [
 def get_excludes(project_root=None):
     """Load the exclude patterns of project_root - the engine root when None - from its host folder or .agentkern."""
     import os
-    from pathlib import Path
     if project_root is None:
         project_root = os.environ.get("AGENTKERN_PROJECT_ROOT", ".")
     from agentkern.config import host_paths

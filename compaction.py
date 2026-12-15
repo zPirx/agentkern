@@ -1,6 +1,5 @@
 # agentkern/compaction.py
 import json
-from typing import List, Tuple
 from agentkern.agent_types import (
     AgentMessage, UserMessage, AssistantMessage, ToolResultMessage, CompactionMessage, IMAGE_TOKENS_EACH
 )
@@ -246,7 +245,8 @@ def split_summary_title(body):
 def summarize_with_llm(model_config, text: str, on_delta=None, on_pp=None, thinking=False) -> str:
     """Background LLM call to summarize the cut messages. When `on_delta` is
     given, streams and fires on_delta(chunk) per token; otherwise synchronous."""
-    import requests, json as _json
+    import requests
+    import json as _json
     url = f"http://{model_config['host']}:{model_config['port']}/v1/chat/completions"
     prompt = (
         "Summarize the following conversation history. "
@@ -332,7 +332,8 @@ def resolve_effective_cut(messages, candidate_cut, proposed):
 def choose_keep_from_llm(model_config, messages, candidate_cut):
     """Temp-0 micro-call: list the ~20 turns before the cut; parse
     'KEEP-FROM: <index>' or NONE. Returns int index or None; never raises."""
-    import re as _re, requests
+    import re as _re
+    import requests
     from agentkern.agent_types import CompactionMessage
     lo = max(0, candidate_cut - 20)
     lines = []

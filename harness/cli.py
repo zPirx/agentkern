@@ -5,7 +5,8 @@
 Scenario = DATA (H5): {"name", "prompt", "script": [turns], "expect": {...}}.
 Verdicts are GRADED per expectation, not one binary.
 """
-import json, sys
+import json
+import sys
 from pathlib import Path
 
 

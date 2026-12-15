@@ -10,10 +10,6 @@ from pathlib import Path
 from agentkern.store_db import _project_root, connect
 
 
-import shutil as _shutil
-import subprocess
-
-
 SHADOW_DISABLED = False  # patch693: HarnessRun sets True - no shadow-commit under harness
 
 def git_available() -> bool:
@@ -97,7 +93,9 @@ def _git_commit_file_plumbing(root: "Path", rel_path: str, branch: str, message:
     from the branch tip (or empty repo), blob hashed in, tree written,
     commit-tree parented on the tip, update-ref. The working tree, HEAD and the
     user's index are never touched. Returns SHA or None; failures log loud."""
-    import os, tempfile, logging
+    import os
+    import tempfile
+    import logging
     try:
         if not is_git_repo(root):
             if not ensure_repo(root):

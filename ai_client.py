@@ -4,7 +4,6 @@ import json
 import yaml
 import queue
 from pathlib import Path
-from typing import List, Dict, Optional
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -139,11 +138,6 @@ def _build_system(options=None, project_root: Path = None, itemize=False):
     # 5. Sandbox & Thinking Configs
     docker_on = (options or {}).get("sandbox_use_docker", False)
     sandbox_status = "\n\n## Execution Sandbox Status\nDocker isolation is " + ("ON (/workspace is mapped to project root)." if docker_on else "OFF (running directly on host OS. Use normal relative paths, do NOT use /workspace).")
-
-    thinking_rule = (
-        "\n\n> Thinking mode OFF: Do NOT output <think> tags or reasoning traces. Direct answers only."
-        if options and not options.get("enable_thinking", True) else ""
-    )
 
     # ── Skills catalog (description-only; bodies loaded on demand) ────
     try:
@@ -722,7 +716,8 @@ class AgentLoop:
 
     def _stamp_session_config1015(self):
         """P0/1015: one-time provenance stamp from FROZEN init values (903b-safe)."""
-        import json as _j, hashlib as _h
+        import json as _j
+        import hashlib as _h
         try:
             from agentkern import __version__ as _akver
         except Exception:
@@ -1163,7 +1158,8 @@ class AgentLoop:
             try:
                 # patch800: prefix-stability guard (587/792/799 class -> trace assertion)
                 try:
-                    import hashlib as _h800, json as _j800
+                    import hashlib as _h800
+                    import json as _j800
                     _head800 = _h800.sha1((system_prompt + _j800.dumps(tool_schemas or [], sort_keys=True)).encode()).hexdigest()[:12]
                     _prev800 = getattr(self, '_prefix_hash800', None)
                     if _prev800 is not None and _prev800 != _head800:

@@ -16,16 +16,12 @@ store_compaction (323), store_skills (325), store_files (326), store_cleanup
 chat-turn CRUD + the coverage diagnostic.
 """
 
-import os
 import sqlite3
-import uuid
-from datetime import datetime
 try:
     from datetime import UTC
 except ImportError:
     from datetime import timezone as _tz  # noqa: F401 — 3.9 floor shim
     UTC = _tz.utc
-from pathlib import Path
 
 # --- patch329: spine base extracted to core/store_db.py (kills the store_*
 # bottom-import re-export cycle). Re-export so _store.<name> + name-imports
@@ -34,6 +30,78 @@ from .store_db import (  # noqa: F401
     DB_FILENAME, _project_root, db_path, _now, _has_fts5,
     _SCHEMA, _FTS_SCHEMA, _set_user_version, get_user_version,
     connect, _migrate, next_seq, append_event,
+)
+
+# --- patch308: git layer extracted to core/git_tools.py (D3). Re-export shims
+# keep _migrate + backup.py callers byte-for-byte; git_tools imports
+# _project_root/connect back from here (one-way, no cycle).
+from agentkern.git_tools import (
+    git_available as git_available,
+    _git as _git,
+    is_git_repo as is_git_repo,
+    ensure_repo,
+    shadow_branch_name as shadow_branch_name,
+    ensure_shadow_branch,
+    commit_edit as commit_edit,
+)
+
+# --- patch29: chat store ---
+import json as _json
+from agentkern.store_db import _message_from_row, _serialize_tool_calls  # lifted 403
+
+# --- patch323: compaction family extracted to core/store_compaction.py.
+# Re-export shims cover the _store.* handle, the _storeNN module aliases, and
+# tool_registry's summary_manifest/rollup callers.
+from agentkern.store_compaction import (
+    save_compaction_turn as save_compaction_turn,
+    save_compaction_summary as save_compaction_summary,
+    _summary_message_from_row as _summary_message_from_row,
+    load_active_context,
+    context_diagnostics as context_diagnostics,
+    active_summary_event_ids as active_summary_event_ids,
+    summary_manifest as summary_manifest,
+    rollup_summaries as rollup_summaries,
+    summaries_by_ranges as summaries_by_ranges,
+    supersede_summaries as supersede_summaries,
+    create_snapshot as create_snapshot,
+    list_snapshots as list_snapshots,
+    get_snapshot as get_snapshot,
+    restore_snapshot as restore_snapshot,
+    active_restore_ceiling as active_restore_ceiling,
+    folded_turn_dom_ids as folded_turn_dom_ids,
+)
+
+# --- patch326: file/findings family extracted to core/store_files.py.
+# The dead file_result_ids_in_context (orphaned 238d) was DROPPED, not moved.
+from agentkern.store_files import (
+    stage_or_load_file as stage_or_load_file,
+    evict_turns as evict_turns,
+    restore_evicted as restore_evicted,
+    evicted_turn_ids as evicted_turn_ids,
+    save_finding as save_finding,
+    active_finding_for_path as active_finding_for_path,
+    render_eviction_stub as render_eviction_stub,
+    tool_result_ids_for_path as tool_result_ids_for_path,
+    loaded_files_in_context as loaded_files_in_context,
+)
+
+# --- patch325: skill-span family extracted to core/store_skills.py.
+from agentkern.store_skills import (
+    drop_skill_spans as drop_skill_spans,
+    stale_skill_body_spans as stale_skill_body_spans,
+    tool_result_ids_in_span as tool_result_ids_in_span,
+    skill_spans,
+    record_skill_start as record_skill_start,
+)
+
+# --- patch322: destructive cleanup family extracted to core/store_cleanup.py
+# (the §0.1 carve-out). delete_turns is L3 UI-only, not an agent tool.
+from agentkern.store_cleanup import (
+    drop_turns as drop_turns,
+    _delete_eligible as _delete_eligible,
+    delete_turns as delete_turns,
+    collect_dropped as collect_dropped,
+    context_manifest as context_manifest,
 )
 
 def ensure_session(session_id: str):
@@ -72,22 +140,6 @@ def timeline(conn: sqlite3.Connection, limit: int = 200, stream: str | None = No
     return _alias_rows_1093(conn.execute(
         "SELECT id, ts, seq, stream, type, session_id FROM events "
         "ORDER BY seq DESC LIMIT ?", (limit,)).fetchall())
-
-
-# --- patch308: git layer extracted to core/git_tools.py (D3). Re-export shims
-# keep _migrate + backup.py callers byte-for-byte; git_tools imports
-# _project_root/connect back from here (one-way, no cycle).
-from agentkern.git_tools import (
-    git_available, _git, is_git_repo, ensure_repo, shadow_branch_name,
-    ensure_shadow_branch, commit_edit,
-)
-
-
-# --- patch29: chat store ---
-import json as _json
-
-
-from agentkern.store_db import _message_from_row, _serialize_tool_calls  # lifted 403
 
 
 def _row_from_message(msg):
@@ -498,38 +550,6 @@ def mark_out_of_context(turn_ids, session_id):
         return n
     finally:
         c.close()
-
-
-# --- patch323: compaction family extracted to core/store_compaction.py.
-# Re-export shims cover the _store.* handle, the _storeNN module aliases, and
-# tool_registry's summary_manifest/rollup callers.
-from agentkern.store_compaction import (
-    save_compaction_turn, save_compaction_summary, _summary_message_from_row,
-    load_active_context, context_diagnostics, active_summary_event_ids,
-    summary_manifest, rollup_summaries, summaries_by_ranges, supersede_summaries,
-    create_snapshot, list_snapshots, get_snapshot,
-    restore_snapshot, active_restore_ceiling,    folded_turn_dom_ids,
-)
-
-# --- patch326: file/findings family extracted to core/store_files.py.
-# The dead file_result_ids_in_context (orphaned 238d) was DROPPED, not moved.
-from agentkern.store_files import (
-    stage_or_load_file, evict_turns, restore_evicted, evicted_turn_ids,
-    save_finding, active_finding_for_path, render_eviction_stub,
-    tool_result_ids_for_path, loaded_files_in_context,
-)
-
-# --- patch325: skill-span family extracted to core/store_skills.py.
-from agentkern.store_skills import (
-    drop_skill_spans, stale_skill_body_spans, tool_result_ids_in_span,
-    skill_spans, record_skill_start,
-)
-
-# --- patch322: destructive cleanup family extracted to core/store_cleanup.py
-# (the §0.1 carve-out). delete_turns is L3 UI-only, not an agent tool.
-from agentkern.store_cleanup import (
-    drop_turns, _delete_eligible, delete_turns, collect_dropped, context_manifest,
-)
 
 
 def _current_seq_value(session_id):

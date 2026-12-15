@@ -28,10 +28,10 @@ do NOT convert this file to eager re-exports.
 """
 
 # Public module names - the host-facing surface (names, not eager imports).
-__all__ = [
-    "agent_service", "ai_client", "agent_types", "tool_registry",
-    "session_store", "store_db", "compaction", "tokenizer",
-    "config", "skills", "scanner", "secret_scan",
+__all__ = [  # submodules, which a lint of this file alone cannot see
+    "agent_service", "ai_client", "agent_types", "tool_registry",  # noqa: F822
+    "session_store", "store_db", "compaction", "tokenizer",  # noqa: F822
+    "config", "skills", "scanner", "secret_scan",  # noqa: F822
 ]
 
 __version__ = "0.1.26"

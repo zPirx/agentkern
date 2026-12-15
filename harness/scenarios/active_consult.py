@@ -5,13 +5,11 @@ fold_fired (874: a later checkpoint re-fires after the one-shot is consumed).
 Run: PYTHONPATH=src python3 agentkern/harness/scenarios/active_consult.py"""
 import sys
 from agentkern.harness.driver import HarnessRun, ScriptedLLM
-from agentkern.ai_client import SERVER_MARGIN
 from agentkern.agent_types import UserMessage, AssistantMessage
 
 
 def run(live=False):
-    HARD = 16000                       # seed plus system cost under the defer ceiling HARD - SERVER_MARGIN
-    ceiling = HARD - SERVER_MARGIN     # defer allowed BELOW this (in band)
+    HARD = 16000  # seed plus system cost stay under the ceiling HARD - SERVER_MARGIN, below which defer is allowed
     seed = []
     for i in range(20):
         seed.append(UserMessage(content=("q%d " % i) * 60))

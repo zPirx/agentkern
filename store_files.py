@@ -4,7 +4,21 @@ its fs-SHA staleness gate, and the indexed loaded-files lookup (patch282).
 Extracted from session_store.py (patch326). One-way dep on the spine."""
 from pathlib import Path
 
-from agentkern.store_db import connect, next_seq, _now, append_event, _has_fts5
+from agentkern.store_db import (
+    connect,
+    next_seq as next_seq,
+    _now as _now,
+    append_event,
+    _has_fts5,
+)
+
+# ===========================================================================
+# patch101: FINDING CAPTURE (A-evict.2 / early B5). findings is the home.
+# A FINDING is a durable fact about a file's CONTENT. NEVER a verdict about
+# task-fitness (that is a transient CAR rating, never persisted). This boundary
+# is what makes inject-on-read safe.
+# ===========================================================================
+import json as _json101
 
 
 def _prior_tcid_for_path(path, session_id):
@@ -338,15 +352,6 @@ def evicted_turn_ids(session_id):
             "ORDER BY e.seq ASC", (session_id,)).fetchall()]
     finally:
         c.close()
-
-
-# ===========================================================================
-# patch101: FINDING CAPTURE (A-evict.2 / early B5). findings is the home.
-# A FINDING is a durable fact about a file's CONTENT. NEVER a verdict about
-# task-fitness (that is a transient CAR rating, never persisted). This boundary
-# is what makes inject-on-read safe.
-# ===========================================================================
-import json as _json101
 
 
 def save_finding(path, title, body, session_id, source_from_seq=None,

@@ -1,4 +1,3 @@
-from typing import Optional
 from collections.abc import Callable
 from pathlib import Path
 from agentkern.ai_client import AgentLoop

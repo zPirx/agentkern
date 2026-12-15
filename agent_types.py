@@ -2,7 +2,7 @@ import hashlib
 import mimetypes
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal, Union, List, Optional
+from typing import Any, Literal, Union, Optional
 from uuid import uuid4
 
 # A token estimate for one image until the server reports the turn: a Qwen3-VL projector spends about one token per

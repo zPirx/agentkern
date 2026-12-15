@@ -6,7 +6,23 @@ honors in_context/status flags. One-way dep: imports the spine primitives
 back from session_store (git_tools shape, no cycle)."""
 import json as _json
 from agentkern.store_db import connect, next_seq, append_event, _now
-from agentkern.store_db import _message_from_row, _serialize_tool_calls
+
+# --- patch41b:load_folded_range ---
+# --- patch322: cleanup family extracted to core/store_cleanup.py
+# Re-export shims keep every caller (the _store.* handle in ai_client/
+# agent_controller AND the direct name-imports at agent_controller 1679)
+# byte-identical. Same pattern as the patch308 git_tools re-export.
+from agentkern.store_cleanup import (
+    drop_turns as drop_turns,
+    _delete_eligible as _delete_eligible,
+    delete_turns as delete_turns,
+    collect_dropped as collect_dropped,
+    context_manifest as context_manifest,
+)
+from agentkern.store_db import (
+    _message_from_row,
+    _serialize_tool_calls as _serialize_tool_calls,
+)
 
 
 def save_compaction_turn(comp_msg, covers_from_seq, covers_to_seq, session_id):
@@ -314,14 +330,6 @@ def context_diagnostics(session_id):
         c.close()
 
 
-# --- patch41b:load_folded_range ---
-# --- patch322: cleanup family extracted to core/store_cleanup.py
-# Re-export shims keep every caller (the _store.* handle in ai_client/
-# agent_controller AND the direct name-imports at agent_controller 1679)
-# byte-identical. Same pattern as the patch308 git_tools re-export.
-from agentkern.store_cleanup import (
-    drop_turns, _delete_eligible, delete_turns, collect_dropped, context_manifest,
-)
 def folded_turn_dom_ids(session_id):
     """patch234: DOM ids of every folded (in_context=0) chat_turn for the
     session: event_ids (match data-turn-id) + tool_call_ids (match a tool
@@ -538,7 +546,10 @@ def rollup_summaries(event_ids, model_config, session_id, on_delta=None, on_pp=N
     given (the UI thread uses it to drive the live bar). Returns a result dict
     {folded_count, covers_from_seq, covers_to_seq, summary, summary_tokens,
      level, [error]}. Never raises."""
-    from agentkern.compaction import summarize_with_llm, estimate_tokens
+    from agentkern.compaction import (
+        summarize_with_llm,
+        estimate_tokens as estimate_tokens,
+    )
     from agentkern.agent_types import CompactionMessage
     result = {"folded_count": 0, "level": 2, "tokens_folded": 0}
     ids = list(event_ids or [])

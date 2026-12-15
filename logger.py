@@ -2,7 +2,6 @@ import logging
 from logging.handlers import RotatingFileHandler
 import queue
 import sys
-from pathlib import Path
 
 log_queue = queue.Queue()
 

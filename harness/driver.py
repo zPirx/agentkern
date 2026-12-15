@@ -4,7 +4,8 @@ DO-NOT (H5): never drive the live store - temp-copy DB AND redirect logs/KB;
 smoke the fresh path too (565 scar: copy branch != no-DB branch).
 """
 from __future__ import annotations
-import shutil, tempfile
+import shutil
+import tempfile
 from pathlib import Path
 
 

@@ -1,7 +1,6 @@
 """Tier-0 discipline scan (procedural-memory s4.2/s4.5): regex gates over
 outgoing draft text, advisory-annotate only at this rung. Pure layer - no Qt,
 no host imports; extends the one gate, never a second (s6.5)."""
-import json
 import re
 from agentkern import store_db
 

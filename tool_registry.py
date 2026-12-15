@@ -3,7 +3,7 @@
 import json
 import re
 from pathlib import Path
-from typing import Dict, Any, List, Type, Optional, Literal
+from typing import Any, List, Literal
 from dataclasses import dataclass
 from pydantic import BaseModel, Field
 
@@ -645,7 +645,6 @@ class ContextManifestTool(Tool):
                     "covers": [it.get("covers_from_seq"), it.get("covers_to_seq")],
                     "in_assembler": it.get("in_assembler"), "tokens": it.get("tokens"),
                 })
-        import json as _j
         active = sum(t["tokens"] or 0 for t in turns if t["in_assembler"])
         dups = [t["seq"] for t in turns if t["is_duplicate_of"] is not None]
         payload = {
@@ -725,7 +724,10 @@ class SubAgentTool(Tool):
     args_schema = Args
 
     def execute(self, args, context):
-        import subprocess, os, json as _j, sys as _sys
+        import subprocess
+        import os
+        import json as _j
+        import sys as _sys
         import time as _t763
         _start763 = _t763.monotonic()
         _root = context.get("project_root") or (context.get("options", {}) or {}).get("project_root") or "."
@@ -776,7 +778,8 @@ class RunScenarioTool(Tool):
     args_schema = Args
 
     def execute(self, args, context):
-        import subprocess, sys as _sys
+        import subprocess
+        import sys as _sys
         _root = context.get("project_root") or (context.get("options", {}) or {}).get("project_root") or "."
         _p = Path(args.path)
         _abs = _p if _p.is_absolute() else Path(_root) / _p

@@ -1,4 +1,4 @@
-from typing import Protocol, runtime_checkable, Set, List
+from typing import Protocol, runtime_checkable
 from pathlib import Path
 
 @runtime_checkable

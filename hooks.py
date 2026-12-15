@@ -1,6 +1,5 @@
 from enum import Enum
 from dataclasses import dataclass, field
-from typing import Optional
 from collections.abc import Callable
 from threading import Lock
 import logging
