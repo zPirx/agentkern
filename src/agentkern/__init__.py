@@ -34,4 +34,4 @@ __all__ = [  # submodules, which a lint of this file alone cannot see
     "config", "skills", "scanner", "secret_scan",  # noqa: F822
 ]
 
-__version__ = "0.1.26"
+__version__ = "0.1.27"
